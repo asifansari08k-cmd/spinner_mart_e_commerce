@@ -1,0 +1,115 @@
+name: Try Spinner Mart (Cloudflare Tunnel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: "Kitne minutes tak server on rakhna hai (max 340)"
+        required: false
+        default: "60"
+
+jobs:
+  run-laravel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: spinner_mart
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mbstring, pdo_mysql, xml, bcmath, gd, zip, intl, curl, fileinfo
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Composer & Frontend Assets
+        run: |
+          composer install --no-interaction --prefer-dist
+          if [ -f package.json ]; then
+            npm install
+            npm run build
+          fi
+
+      - name: Configure .env, Migrate & Seed
+        run: |
+          cp .env.example .env
+          sed -i '/^#\? *DB_/d' .env
+          cat << 'EOF' >> .env
+
+          DB_CONNECTION=mysql
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_DATABASE=spinner_mart
+          DB_USERNAME=root
+          DB_PASSWORD=password
+          EOF
+
+          php artisan key:generate --force
+          php artisan storage:link || true
+          php artisan migrate:fresh --seed --force
+
+      - name: Install Cloudflared & Start Quick Tunnel
+        run: |
+          curl -L -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
+
+          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000 > /tmp/cloudflared.log 2>&1 &
+
+          TUNNEL_URL=""
+          for i in $(seq 1 30); do
+            TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n 1 || true)
+            if [ -n "$TUNNEL_URL" ]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [ -z "$TUNNEL_URL" ]; then
+            echo "Cloudflare tunnel URL nahi mila:"
+            cat /tmp/cloudflared.log
+            exit 1
+          fi
+
+          sed -i '/^#\? *APP_URL=/d;/^#\? *ASSET_URL=/d' .env
+          echo "APP_URL=$TUNNEL_URL" >> .env
+          echo "ASSET_URL=$TUNNEL_URL" >> .env
+          php artisan config:clear
+
+          echo "=========================================="
+          echo "LIVE URL: $TUNNEL_URL"
+          echo "ADMIN URL: $TUNNEL_URL/admin/dashboard"
+          echo "=========================================="
+
+          {
+            echo "## Spinner Mart Live Preview"
+            echo "- **Storefront:** $TUNNEL_URL"
+            echo "- **Admin Login:** $TUNNEL_URL/login"
+            echo "- **Admin Creds:** \`admin@gmail.com\` / \`password\`"
+            echo "- **User Creds:** \`user@gmail.com\` / \`password\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start Laravel Server
+        env:
+          DURATION: ${{ inputs.duration }}
+        run: |
+          timeout "${DURATION}m" php artisan serve --host=127.0.0.1 --port=8000 || true
