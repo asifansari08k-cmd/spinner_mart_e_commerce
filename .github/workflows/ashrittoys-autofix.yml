@@ -1,0 +1,373 @@
+name: Ashrittoys Auto-Fix (Contact, Badges & Mobile Zoom)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply-fixes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3 (Syntax Check)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+
+      - name: Apply Ashrittoys Fixes
+        run: |
+          cat << 'PYEOF' > /tmp/apply_fixes.py
+          import os
+          import re
+          from pathlib import Path
+
+          ROOT = Path(".")
+
+          # 1. Global Contact, Currency & Footer Replacements
+          REPLACEMENTS = [
+              ("https://wa.me/919876500000", "https://wa.me/916200003006"),
+              ("wa.me/919876500000", "wa.me/916200003006"),
+              ("+91 98765-00000,", "+91 62000 03006"),
+              ("+91 98765-00000", "+91 62000 03006"),
+              ("+91 98765 00000", "+91 62000 03006"),
+              ("+919876500000", "+916200003006"),
+              ("98765-00000", "62000 03006"),
+              ("919876500000", "916200003006"),
+              ("+91 98765-11111", "+91 62000 03006"),
+              ("98765-11111", "62000 03006"),
+              ("+91 62000 03006,", "+91 62000 03006"),
+              ("support@ashrittoys.com", "fgashish3@gmail.com"),
+              ("info@ashrittoys.com", "fgashish3@gmail.com"),
+              ("contact@ashrittoys.com", "fgashish3@gmail.com"),
+              ("hello@ashrittoys.com", "fgashish3@gmail.com"),
+              ("Developed & Maintained by Masud Rana Shawon.", "All rights reserved."),
+              ("Developed &amp; Maintained by Masud Rana Shawon.", "All rights reserved."),
+              ("₱", "₹"),
+          ]
+
+          SCAN_DIRS = ["resources/views", "database/seeders", "config", "app"]
+          SCAN_FILES = [".env.example"]
+
+          def process_text_file(path: Path):
+              try:
+                  original = path.read_text(encoding="utf-8")
+              except Exception:
+                  return False
+              updated = original
+              for old, new in REPLACEMENTS:
+                  updated = updated.replace(old, new)
+              if updated != original:
+                  path.write_text(updated, encoding="utf-8")
+                  print(f"Updated contact/text in: {path}")
+                  return True
+              return False
+
+          for f in SCAN_FILES:
+              p = ROOT / f
+              if p.is_file():
+                  process_text_file(p)
+
+          for d in SCAN_DIRS:
+              base = ROOT / d
+              if not base.exists():
+                  continue
+              for path in base.rglob("*"):
+                  if path.is_file() and path.suffix in {".php", ".blade.php", ".js", ".css", ".env"}:
+                      process_text_file(path)
+
+          # 2. Write Dedicated CSS Fix (Clean Single Badge + Mobile Pinch-Zoom Only)
+          css_dir = ROOT / "public/frontend/assets/css"
+          js_dir = ROOT / "public/frontend/assets/js"
+          css_dir.mkdir(parents=True, exist_ok=True)
+          js_dir.mkdir(parents=True, exist_ok=True)
+
+          css_content = """/* Ashrittoys UI & Mobile Fixes */
+
+          /* 1. Clean Product Card Badges: max 1 sleek subtle pill badge */
+          .ashrittoys-hide-badge {
+            display: none !important;
+          }
+
+          .ashrittoys-clean-badge {
+            font-size: 10px !important;
+            line-height: 1.2 !important;
+            padding: 4px 10px !important;
+            border-radius: 999px !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.4px !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+            opacity: 0.94 !important;
+            width: auto !important;
+            max-width: fit-content !important;
+          }
+
+          /* 2. Touch Devices: Disable single-finger auto-zoom, allow native 2-finger pinch-to-zoom */
+          @media (hover: none), (pointer: coarse) {
+            .zoomContainer,
+            .zoomLens,
+            .zoomWindowContainer,
+            .zoomWindow,
+            .zoomImg,
+            .xzoom-lens,
+            .xzoom-preview,
+            .drift-zoom-pane,
+            .img-zoom-lens,
+            .img-zoom-result,
+            .easyzoom-flyout,
+            .magnifier-lens,
+            .magnifier-preview {
+              display: none !important;
+              visibility: hidden !important;
+              opacity: 0 !important;
+              pointer-events: none !important;
+            }
+
+            .zoom,
+            [class*="zoom"],
+            [class*="product"] img,
+            [class*="gallery"] img {
+              touch-action: pan-y pinch-zoom !important;
+            }
+
+            .zoom img,
+            figure.zoom img,
+            [class*="product"] [class*="zoom"] img,
+            .product-single img,
+            .product-details img,
+            .product-gallery img {
+              opacity: 1 !important;
+              transform: none !important;
+              transition: none !important;
+              cursor: default !important;
+            }
+          }
+          """
+          (css_dir / "ashrittoys-fixes.css").write_text(css_content, encoding="utf-8")
+          print("Wrote public/frontend/assets/css/ashrittoys-fixes.css")
+
+          # 3. Write Dedicated JS Fix (Deduplicate Stacked Badges + Kill Mobile Single-Touch Zoom)
+          js_content = """(function () {
+            'use strict';
+
+            var BADGE_TEXTS = [
+              'NEW',
+              'BEST SELLER',
+              'BESTSELLER',
+              'NEW ARRIVAL',
+              'FEATURED',
+              'HOT',
+              'TRENDING',
+              'TOP RATED',
+              'SALE',
+              'POPULAR'
+            ];
+
+            function normText(el) {
+              return (el.textContent || '').replace(/\\s+/g, ' ').trim().toUpperCase();
+            }
+
+            function cleanProductBadges() {
+              var nodes = document.querySelectorAll('span, a, div, p, small, li');
+              var cardMap = new Map();
+
+              for (var i = 0; i < nodes.length; i++) {
+                var el = nodes[i];
+                if (el.children.length > 1) continue;
+                var txt = normText(el);
+                if (BADGE_TEXTS.indexOf(txt) === -1) continue;
+                if (el.closest('header, nav, footer, .breadcrumb, .menu, .navbar')) continue;
+
+                var card =
+                  el.closest('.product-card, .single-product, .product-item, .product-box, .product-wrap, .card, article') ||
+                  el.parentElement;
+                if (!card) continue;
+
+                if (!cardMap.has(card)) cardMap.set(card, []);
+                cardMap.get(card).push(el);
+              }
+
+              cardMap.forEach(function (badges) {
+                if (!badges.length) return;
+
+                // Keep only 1 clean badge per card (prefer BEST SELLER / SALE, else first)
+                var chosen = badges[0];
+                for (var j = 0; j < badges.length; j++) {
+                  var t = normText(badges[j]);
+                  if (t === 'BEST SELLER' || t === 'BESTSELLER' || t === 'SALE') {
+                    chosen = badges[j];
+                    break;
+                  }
+                }
+
+                for (var k = 0; k < badges.length; k++) {
+                  var b = badges[k];
+                  if (b === chosen) {
+                    b.classList.remove('ashrittoys-hide-badge');
+                    b.classList.add('ashrittoys-clean-badge');
+                  } else {
+                    b.classList.add('ashrittoys-hide-badge');
+                  }
+                }
+              });
+            }
+
+            function isTouchDevice() {
+              return (
+                (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
+                'ontouchstart' in window ||
+                navigator.maxTouchPoints > 0
+              );
+            }
+
+            function disableMobileSingleTouchZoom() {
+              if (!isTouchDevice()) return;
+
+              // Enable native 2-finger pinch-to-zoom
+              var vp = document.querySelector('meta[name="viewport"]');
+              if (vp) {
+                vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
+              }
+
+              // Disable jQuery zoom plugins on touch devices
+              var jq = window.jQuery || window.$;
+              if (jq && jq.fn) {
+                ['zoom', 'elevateZoom', 'ezPlus', 'imagezoomsl', 'xzoom', 'easyZoom'].forEach(function (fnName) {
+                  if (typeof jq.fn[fnName] === 'function') {
+                    try {
+                      jq('img, .zoom, [data-zoom-image], [class*="zoom"]').trigger('zoom.destroy');
+                    } catch (e) {}
+                    jq.fn[fnName] = function () { return this; };
+                  }
+                });
+              }
+
+              // Remove injected zoom overlays
+              var overlaySelector = '.zoomContainer, .zoomLens, .zoomWindowContainer, .zoomWindow, .zoomImg, .xzoom-lens, .xzoom-preview, .drift-zoom-pane, .img-zoom-lens, .img-zoom-result, .easyzoom-flyout';
+              document.querySelectorAll(overlaySelector).forEach(function (n) {
+                n.remove();
+              });
+
+              // Strip zoom attributes & reset inline scale transforms
+              document.querySelectorAll('[data-zoom-image], [data-zoom], .zoom, [class*="zoom"], [class*="product"] img').forEach(function (el) {
+                el.removeAttribute('data-zoom-image');
+                el.removeAttribute('data-zoom');
+                el.style.touchAction = 'pan-y pinch-zoom';
+                if (el.style.transform && /scale/i.test(el.style.transform)) {
+                  el.style.transform = 'none';
+                }
+              });
+            }
+
+            function startObserver() {
+              if (!isTouchDevice() || !document.body) return;
+              var observer = new MutationObserver(function (mutations) {
+                mutations.forEach(function (m) {
+                  if (m.type === 'attributes' && m.attributeName === 'style') {
+                    var el = m.target;
+                    if (
+                      el &&
+                      el.style &&
+                      el.style.transform &&
+                      /scale\\s*\\(\\s*(?!1(\\.0+)?\\s*\\))/i.test(el.style.transform) &&
+                      el.closest('main, section, [class*="product"], [class*="gallery"], [class*="zoom"]')
+                    ) {
+                      el.style.transform = 'none';
+                    }
+                  } else if (m.type === 'childList') {
+                    m.addedNodes.forEach(function (node) {
+                      if (
+                        node.nodeType === 1 &&
+                        node.matches &&
+                        node.matches('.zoomContainer, .zoomLens, .zoomWindowContainer, .zoomImg, .xzoom-lens, .xzoom-preview, .drift-zoom-pane')
+                      ) {
+                        node.remove();
+                      }
+                    });
+                  }
+                });
+              });
+
+              observer.observe(document.body, {
+                attributes: true,
+                attributeFilter: ['style'],
+                childList: true,
+                subtree: true
+              });
+            }
+
+            function init() {
+              cleanProductBadges();
+              disableMobileSingleTouchZoom();
+              startObserver();
+            }
+
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', init);
+            } else {
+              init();
+            }
+
+            window.addEventListener('load', function () {
+              cleanProductBadges();
+              disableMobileSingleTouchZoom();
+              setTimeout(disableMobileSingleTouchZoom, 350);
+              setTimeout(cleanProductBadges, 350);
+            });
+          })();
+          """
+          (js_dir / "ashrittoys-fixes.js").write_text(js_content, encoding="utf-8")
+          print("Wrote public/frontend/assets/js/ashrittoys-fixes.js")
+
+          # 4. Inject CSS, JS & Pinch-Zoom Viewport Meta into Frontend Master Layouts
+          frontend_views = ROOT / "resources/views/frontend"
+          css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=2">'
+          js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=2" defer></script>'
+
+          if frontend_views.exists():
+              for blade in frontend_views.rglob("*.blade.php"):
+                  text = blade.read_text(encoding="utf-8")
+                  if "</head>" not in text or "</body>" not in text:
+                      continue
+
+                  new_text = re.sub(
+                      r'<meta\s+name=["\']viewport["\'][^>]*>',
+                      '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">',
+                      text,
+                      flags=re.IGNORECASE,
+                  )
+                  if "ashrittoys-fixes.css" not in new_text:
+                      new_text = new_text.replace("</head>", f"    {css_tag}\n</head>", 1)
+                  if "ashrittoys-fixes.js" not in new_text:
+                      new_text = new_text.replace("</body>", f"    {js_tag}\n</body>", 1)
+
+                  if new_text != text:
+                      blade.write_text(new_text, encoding="utf-8")
+                      print(f"Injected fixes into layout: {blade}")
+          PYEOF
+
+          python3 /tmp/apply_fixes.py
+
+      - name: Lint Modified PHP Files
+        run: |
+          for f in $(git diff --name-only -- '*.php'); do
+            if [ -f "$f" ]; then
+              php -l "$f"
+            fi
+          done
+
+      - name: Commit & Push Fixes to Main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Koi naya change nahi mila."
+          else
+            git commit -m "Update contact info (+91 62000 03006, fgashish3@gmail.com), clean product badges, and fix mobile pinch-zoom"
+            git push
+          fi
