@@ -3,10 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-
-use function Symfony\Component\Clock\now;
+use Illuminate\Support\Str;
 
 class CategorySeeder extends Seeder
 {
@@ -15,35 +13,22 @@ class CategorySeeder extends Seeder
      */
     public function run(): void
     {
-
-        $data = [
-            [
-                "name" => "Men",
-                "slug" => "men",
-            ],
-            [
-                "name" => "Women",
-                "slug" => "women",
-            ],
-            [
-                "name" => "Kids",
-                "slug" => "kids",
-            ],
-            [
-                "name" => "Footwear",
-                "slug" => "footwear",
-            ],
-            [
-                "name" => "Accessories",
-                "slug" => "accessories",
-            ],
-
+        // Yahan apni marzi ke koi bhi toy category names rakh sakte hain
+        $categories = [
+            'RC Cars & Drones',
+            'Soft Toys & Plushies',
+            'Action Figures',
+            'Building Blocks',
+            'Educational & STEM Toys',
+            'Board Games & Puzzles',
+            'Baby & Toddler Toys',
         ];
 
-        foreach ($data as $category) {
-            Category::updateOrCreate([
-                'name' => $category['name'],
-            ], $category);
+        foreach ($categories as $name) {
+            Category::updateOrCreate(
+                ['slug' => Str::slug($name)],
+                ['name' => $name]
+            );
         }
     }
 }
