@@ -13,7 +13,6 @@ class CategorySeeder extends Seeder
      */
     public function run(): void
     {
-        // Yahan apni marzi ke koi bhi toy category names rakh sakte hain
         $categories = [
             'RC Cars & Drones',
             'Soft Toys & Plushies',
@@ -22,6 +21,7 @@ class CategorySeeder extends Seeder
             'Educational & STEM Toys',
             'Board Games & Puzzles',
             'Baby & Toddler Toys',
+            'Pretend Play & Role Play',
         ];
 
         foreach ($categories as $name) {

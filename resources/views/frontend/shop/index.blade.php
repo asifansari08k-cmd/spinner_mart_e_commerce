@@ -193,7 +193,11 @@
                                                 <div class="card-image col-12">
                                                     <a href="{{ route('productDetails', $product->slug) }}">
                                                         <div class="image">
-                                                            <img src="{{ $product?->thumbnail }}" alt="{{$product?->name}}">
+                                                            @if($product->media && \Illuminate\Support\Facades\Storage::exists($product->media->src))
+                                                            <img src="{{ \Illuminate\Support\Facades\Storage::url($product->media->src) }}" alt="{{ $product->name }}">
+                                                            @else
+                                                            <x-toy-placeholder :category="$product->details?->category?->slug ?? ''" :label="$product->name" />
+                                                            @endif
                                                         </div>
                                                     </a>
                                                 </div>

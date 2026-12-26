@@ -32,6 +32,7 @@
     <link href="{{ asset('frontend/assets/css/odometer-theme-default.css') }}" rel="stylesheet">
     <link href="{{ asset('admin/assets/vendors/sweetalert2/sweetalert2.min.css') }}" rel="stylesheet">
     <link href="{{ asset('frontend/assets/sass/style.css') }}" rel="stylesheet">
+    <link href="{{ asset('frontend/assets/css/ashrittoys.css') }}" rel="stylesheet">
 </head>
 
 <body>
@@ -42,11 +43,10 @@
         <div class="preloader">
             <div class="vertical-centered-box">
                 <div class="content">
-                    <div class="loader-circle"></div>
-                    <div class="loader-line-mask">
-                        <div class="loader-line"></div>
+                    <div class="ashrittoys-loader" role="status" aria-label="Loading Ashrittoys">
+                        <span></span>
+                        <strong>Ashrittoys</strong>
                     </div>
-                    <img src="{{ asset('frontend/assets/images/preloader.png') }}" alt="">
                 </div>
             </div>
         </div>
@@ -64,11 +64,16 @@
                 <div class="wpo-newsletter-popup-ineer">
                     <button class="btn newsletter-close-btn"><i class="ti-close"></i></button>
                     <div class="img-holder">
-                        <img src="{{ asset('frontend/assets/images/newsletter.jpg') }}" alt>
+                        <svg viewBox="0 0 220 180" aria-hidden="true">
+                            <rect x="34" y="80" width="142" height="74" rx="18" fill="#f26f5c"/>
+                            <path d="m57 80 26-38h49l28 38z" fill="#65c6a9"/>
+                            <circle cx="72" cy="153" r="20" fill="#20384d"/><circle cx="144" cy="153" r="20" fill="#20384d"/>
+                            <rect x="16" y="23" width="36" height="36" rx="8" fill="#f7ad38"/><rect x="166" y="28" width="34" height="34" rx="8" fill="#6c82e8"/>
+                        </svg>
                     </div>
                     <div class="details">
                         <h4>Get 30% discount shipped to your inbox</h4>
-                        <p>Subscribe to the Themart eCommerce newsletter to receive timely updates to your favorite products</p>
+                        <p>Subscribe to the Ashrittoys newsletter for playful updates and new toy arrivals.</p>
                         <form id="popup-newsletter-form">
                             <div>
                                 <input type="email" id="popup-newsletter-email" placeholder="Enter your email" required>

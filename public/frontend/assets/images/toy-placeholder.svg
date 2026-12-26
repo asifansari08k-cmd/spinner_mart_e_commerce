@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Colorful toy illustration">
+  <rect width="480" height="360" rx="28" fill="#fff4d6"/>
+  <circle cx="240" cy="178" r="116" fill="#ffcf68" opacity=".48"/>
+  <rect x="127" y="176" width="224" height="100" rx="24" fill="#ee6557"/>
+  <path d="m164 176 42-54h76l49 54z" fill="#7bd0c2"/>
+  <circle cx="181" cy="278" r="31" fill="#33465a"/><circle cx="181" cy="278" r="13" fill="#e8edf0"/>
+  <circle cx="301" cy="278" r="31" fill="#33465a"/><circle cx="301" cy="278" r="13" fill="#e8edf0"/>
+  <rect x="42" y="68" width="55" height="55" rx="12" fill="#788ce3" transform="rotate(-12 42 68)"/>
+  <rect x="370" y="78" width="52" height="52" rx="12" fill="#72c9ae" transform="rotate(12 370 78)"/>
+</svg>

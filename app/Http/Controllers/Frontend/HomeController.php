@@ -7,40 +7,47 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Slider;
-use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
     public function index()
     {
-        $categories = Category::get();
+        $categories = Category::with('media')->get();
         $sliders = Slider::with('media')->where('is_active', 1)->orderBy('serial', 'asc')->get();
-        $brands = Brand::latest('id')->get();
-        $topRatedProducts = Product::where('is_active', 1)
-        ->orderBy('rating', 'desc')
-        ->take(3)
-        ->get();
+        $brands = Brand::with('media')->latest('id')->get();
+        $products = fn () => Product::with([
+            'media',
+            'details.category',
+            'tags',
+            'variants.color',
+            'variants.size',
+        ])->where('is_active', 1);
 
-        $interestedProducts = Product::where('is_active', 1)
+        $topRatedProducts = $products()
+            ->orderBy('rating', 'desc')
+            ->take(3)
+            ->get();
+
+        $interestedProducts = $products()
             ->inRandomOrder()
             ->take(8)
             ->get();
 
-        $dealsOfTheDay = Product::where('is_active', 1)
+        $dealsOfTheDay = $products()
             ->where('is_deal_of_the_day', 1)
             ->get();
 
-        $trendingProducts = Product::where('is_active', 1)
+        $trendingProducts = $products()
             ->where('is_trending', 1)
             ->take(8)
             ->get();
 
-        $topSellingProducts = Product::where('is_active', 1)
+        $topSellingProducts = $products()
             ->orderBy('sold_count', 'desc')
             ->take(3)
             ->get();
 
-        $recentlyAdded = Product::where('is_active', 1)
+        $recentlyAdded = $products()
             ->latest()
             ->take(3)
             ->get();

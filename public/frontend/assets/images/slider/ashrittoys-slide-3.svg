@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 600" role="img" aria-labelledby="title">
+  <title id="title">Make learning an adventure with Ashrittoys</title>
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e5f8df"/><stop offset="1" stop-color="#c8f0ea"/></linearGradient></defs>
+  <rect width="1440" height="600" rx="28" fill="url(#bg)"/>
+  <circle cx="1180" cy="125" r="70" fill="#fff" opacity=".58"/><circle cx="1050" cy="475" r="90" fill="#fff" opacity=".38"/>
+  <text x="112" y="196" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="5" fill="#3f9c83">CURIOUS MINDS START HERE</text>
+  <text x="108" y="290" font-family="Arial,sans-serif" font-size="59" font-weight="800" fill="#173047">MAKE LEARNING</text>
+  <text x="108" y="365" font-family="Arial,sans-serif" font-size="59" font-weight="800" fill="#173047">AN ADVENTURE.</text>
+  <text x="112" y="420" font-family="Arial,sans-serif" font-size="24" fill="#425466">Creative STEM toys for bright young minds.</text>
+  <g transform="translate(820 150)">
+    <path d="M175 15 252 125 233 282 117 282 98 125z" fill="#f27f63"/><path d="m175 15 77 110h-154z" fill="#f9ba49"/>
+    <circle cx="175" cy="166" r="34" fill="#c4f3ed" stroke="#fff" stroke-width="9"/><path d="m117 282-47 75 68-23m95-52 47 75-68-23" fill="#6e83dd"/>
+    <path d="M175 315c-4 51-51 47-51 92 0 28 23 45 51 45s51-17 51-45c0-45-47-41-51-92z" fill="#ffb347"/>
+    <g transform="translate(360 45) rotate(9)"><rect width="110" height="110" rx="18" fill="#7189e8"/><circle cx="55" cy="55" r="22" fill="#fff"/><rect x="65" y="126" width="110" height="110" rx="18" fill="#ffbd45"/><circle cx="120" cy="181" r="22" fill="#fff"/><rect x="-65" y="126" width="110" height="110" rx="18" fill="#67c8ac"/></g>
+  </g>
+</svg>

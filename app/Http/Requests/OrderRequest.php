@@ -30,7 +30,7 @@ class OrderRequest extends FormRequest
             "city" => "required|string|max:255",
             "postCode" => "required|string|max:50",
             "company" => "nullable|string|max:255",
-            "email" => "required|email|max:255",
+            "email" => "nullable|email|max:255",
             "phone" => "required|string|max:20",
             "address" => "required|string",
             "message" => "nullable|string",
@@ -49,7 +49,7 @@ class OrderRequest extends FormRequest
 
             // Order
             "deliveryCharge" => "required|numeric",
-            "payment_method" => ["required", Rule::enum(PaymentMethodEnums::class),],
+            "payment_method" => ["required", Rule::in([PaymentMethodEnums::COD->value])],
             "note" => "nullable|string",
         ];
     }
@@ -63,7 +63,6 @@ class OrderRequest extends FormRequest
             "postCode.required" => "Billing post code is required.",
             "phone.required" => "Billing phone number is required.",
             "address.required" => "Billing address is required.",
-            "email.required" => "Billing email is required.",
             "email.email" => "Please enter a valid billing email address.",
 
             // Shipping Address

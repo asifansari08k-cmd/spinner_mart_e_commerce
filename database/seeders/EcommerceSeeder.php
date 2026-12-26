@@ -52,13 +52,13 @@ class EcommerceSeeder extends Seeder
             ['key' => 'promo_1_old_price', 'value' => '₹1,799', 'group' => 'exciting_offers'],
             ['key' => 'promo_1_timer', 'value' => now()->addDays(10)->format('Y-m-d H:i:s'), 'group' => 'exciting_offers'],
             ['key' => 'promo_1_link', 'value' => '/products', 'group' => 'exciting_offers'],
-            ['key' => 'promo_1_image', 'value' => 'frontend/assets/images/offer-bg.jpg', 'group' => 'exciting_offers'],
+            ['key' => 'promo_1_image', 'value' => '', 'group' => 'exciting_offers'],
 
             // Promo 2
             ['key' => 'promo_2_title', 'value' => 'New Toy Arrivals', 'group' => 'exciting_offers'],
             ['key' => 'promo_2_offer_text', 'value' => 'Up To 50% Off', 'group' => 'exciting_offers'],
             ['key' => 'promo_2_link', 'value' => '/products', 'group' => 'exciting_offers'],
-            ['key' => 'promo_2_image', 'value' => 'frontend/assets/images/banner-bg.jpg', 'group' => 'exciting_offers'],
+            ['key' => 'promo_2_image', 'value' => '', 'group' => 'exciting_offers'],
             ['key' => 'show_mega_new_year_sale', 'value' => '1', 'group' => 'exciting_offers'],
 
             // About Us Page
@@ -73,7 +73,7 @@ class EcommerceSeeder extends Seeder
             // Social Media
             ['key' => 'facebook_url', 'value' => 'https://www.facebook.com/ashrittoys', 'group' => 'social_media'],
             ['key' => 'instagram_url', 'value' => 'https://www.instagram.com/ashrittoys', 'group' => 'social_media'],
-            ['key' => 'tiktok_url', 'value' => 'https://www.tiktok.com/@ashrittoys', 'group' => 'social_media'],
+            ['key' => 'whatsapp_url', 'value' => 'https://wa.me/919876500000', 'group' => 'social_media'],
             ['key' => 'youtube_url', 'value' => '', 'group' => 'social_media'],
         ];
 
@@ -83,25 +83,31 @@ class EcommerceSeeder extends Seeder
 
         // Hero Sliders Seeder
         $sliderTitles = [
-            1 => 'Ashrittoys Mega Toy Sale - Up to 40% Off',
-            2 => 'New RC Cars, Drones & Action Figures',
-            3 => 'Smart STEM & Learning Toys for Kids',
+            1 => 'Ashrittoys Toy Sale',
+            2 => 'RC Cars and Drones',
+            3 => 'Learning Through Play',
         ];
 
+        Slider::whereHas('media', function ($query) {
+            $query->where('src', 'like', 'frontend/assets/images/slider/%');
+        })->update(['is_active' => false]);
+
         for ($i = 1; $i <= 3; $i++) {
-            $media = Media::create([
+            $media = Media::updateOrCreate(['src' => "frontend/assets/images/slider/ashrittoys-slide-$i.svg"], [
                 'type' => 'image',
-                'src' => "frontend/assets/images/slider/slide-$i.jpg",
+                'src' => "frontend/assets/images/slider/ashrittoys-slide-$i.svg",
                 'name' => "Toy Slide $i",
-                'extension' => 'jpg',
+                'extension' => 'svg',
             ]);
 
-            Slider::create([
+            Slider::updateOrCreate(['title' => $sliderTitles[$i]], [
                 'title' => $sliderTitles[$i],
                 'media_id' => $media->id,
-                'btn_text' => 'Shop Toys',
-                'btn_link' => '/products',
+                'subtitle' => null,
+                'btn_text' => null,
+                'btn_link' => '/shop',
                 'is_active' => true,
+                'serial' => $i,
             ]);
         }
 
@@ -137,7 +143,7 @@ class EcommerceSeeder extends Seeder
         }
 
         // Sub Categories
-        $categories = Category::all();
+        $categories = Category::all()->keyBy('slug');
         if ($categories->count() > 0) {
             $subLabels = ['Starter Pack', 'Deluxe Edition', 'Gift Combo'];
             foreach ($categories as $category) {
@@ -157,6 +163,7 @@ class EcommerceSeeder extends Seeder
         $toyProducts = [
             [
                 'name' => 'Turbo 4x4 Remote Control Stunt Car',
+                'category_slug' => 'rc-cars-drones',
                 'price' => 1499,
                 'discount' => 1199,
                 'short' => 'High-speed rechargeable 360-degree rotating RC stunt car with LED headlights.',
@@ -164,6 +171,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => '120-Piece Magnetic Building Blocks Set',
+                'category_slug' => 'building-blocks',
                 'price' => 1899,
                 'discount' => 1549,
                 'short' => 'Colorful magnetic tiles for creative 3D castles, vehicles, and STEM learning.',
@@ -171,6 +179,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Super Soft Huggable Teddy Bear (60cm)',
+                'category_slug' => 'soft-toys-plushies',
                 'price' => 899,
                 'discount' => 699,
                 'short' => 'Ultra-plush washable stuffed teddy bear with stitched child-safe eyes.',
@@ -178,6 +187,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Mini Folding Quadcopter Toy Drone',
+                'category_slug' => 'rc-cars-drones',
                 'price' => 2499,
                 'discount' => 1999,
                 'short' => 'Easy one-key takeoff beginner drone with propeller guards and altitude hold.',
@@ -185,6 +195,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Die-Cast Metal Racing Car 5-Pack',
+                'category_slug' => 'rc-cars-drones',
                 'price' => 799,
                 'discount' => 649,
                 'short' => 'Set of 5 pull-back metallic sports cars with smooth free-wheel action.',
@@ -192,6 +203,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Wooden Montessori Shape & Color Puzzle',
+                'category_slug' => 'educational-stem-toys',
                 'price' => 599,
                 'discount' => 449,
                 'short' => 'Eco-friendly wooden sorting board for early motor skills and color recognition.',
@@ -199,6 +211,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Foam Dart Rapid-Fire Toy Blaster',
+                'category_slug' => 'action-figures',
                 'price' => 1199,
                 'discount' => 949,
                 'short' => 'Safe soft-foam dart blaster with 20 EVA darts and quick-load magazine.',
@@ -206,6 +219,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Junior Doctor Pretend Play Medical Kit',
+                'category_slug' => 'pretend-play-role-play',
                 'price' => 749,
                 'discount' => 599,
                 'short' => '18-piece doctor role-play briefcase with light-up stethoscope and thermometer.',
@@ -213,6 +227,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'DIY Solar Robot 6-in-1 Science Kit',
+                'category_slug' => 'educational-stem-toys',
                 'price' => 1099,
                 'discount' => 899,
                 'short' => 'Build 6 different solar-powered moving robots with no batteries required.',
@@ -220,6 +235,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Classic Family Strategy Board Game Set',
+                'category_slug' => 'board-games-puzzles',
                 'price' => 699,
                 'discount' => null,
                 'short' => 'All-in-one indoor board game pack for 2 to 4 players on family game nights.',
@@ -227,6 +243,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Talking & Dancing Musical Cactus Toy',
+                'category_slug' => 'soft-toys-plushies',
                 'price' => 649,
                 'discount' => 499,
                 'short' => 'Voice-repeating plush toy with cheerful songs and colorful glowing LEDs.',
@@ -234,6 +251,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Superhero Poseable Action Figure (30cm)',
+                'category_slug' => 'action-figures',
                 'price' => 999,
                 'discount' => 799,
                 'short' => 'Articulated collectible action figure with movable joints and battle accessories.',
@@ -241,6 +259,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Kids LCD Writing & Drawing Tablet (12-Inch)',
+                'category_slug' => 'educational-stem-toys',
                 'price' => 549,
                 'discount' => 399,
                 'short' => 'Eye-safe colorful doodle pad with one-click erase and lock switch.',
@@ -248,6 +267,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Deluxe Kitchen Cooking Playset (32 Pieces)',
+                'category_slug' => 'pretend-play-role-play',
                 'price' => 1599,
                 'discount' => 1299,
                 'short' => 'Mini chef kitchen set with realistic stove lights, pots, pans, and play food.',
@@ -255,6 +275,7 @@ class EcommerceSeeder extends Seeder
             ],
             [
                 'name' => 'Baby Musical Rattle & Teether Gift Box',
+                'category_slug' => 'baby-toddler-toys',
                 'price' => 499,
                 'discount' => 399,
                 'short' => 'BPA-free colorful rattles and soft silicone teethers for newborns and infants.',
@@ -262,7 +283,7 @@ class EcommerceSeeder extends Seeder
             ],
         ];
 
-        $allColors = Color::all();
+        $allColors = Color::all()->values();
         $allSizes = Size::all();
         $allBrands = Brand::all();
         $allTags = Tag::all();
@@ -270,44 +291,42 @@ class EcommerceSeeder extends Seeder
         foreach ($toyProducts as $index => $item) {
             $sku = 'AT-TOY-' . str_pad($index + 1, 3, '0', STR_PAD_LEFT);
 
-            $product = Product::create([
+            $category = $categories->get($item['category_slug']);
+            if (!$category) {
+                throw new \RuntimeException("Missing seeded category [{$item['category_slug']}] for [{$item['name']}].");
+            }
+            $subCategory = SubCategory::where('category_id', $category->id)->orderBy('id')->first();
+            if (!$subCategory) {
+                throw new \RuntimeException("Missing subcategory for [{$category->slug}].");
+            }
+
+            $product = Product::updateOrCreate(['sku_code' => $sku], [
                 'name' => $item['name'],
-                'slug' => Str::slug($item['name']) . '-' . rand(100, 999),
-                'sku_code' => $sku,
+                'slug' => Str::slug($item['name']),
                 'selling_price' => $item['price'],
                 'discount_price' => $item['discount'],
                 'is_active' => true,
-                'sold_count' => rand(10, 85),
+                'sold_count' => 20 + $index,
             ]);
 
-            if ($allTags->count() > 0) {
-                $product->tags()->attach($allTags->random(min(2, $allTags->count()))->pluck('id'));
-            }
+            $product->tags()->sync($allTags->take(2)->pluck('id'));
 
-            $category = $categories->count() > 0 ? $categories->random() : null;
-            $subCategory = $category
-                ? SubCategory::where('category_id', $category->id)->inRandomOrder()->first()
-                : null;
-
-            ProductDetails::create([
-                'product_id' => $product->id,
-                'brand_id' => $allBrands->count() > 0 ? $allBrands->random()->id : null,
+            ProductDetails::updateOrCreate(['product_id' => $product->id], [
+                'brand_id' => $allBrands->isNotEmpty() ? $allBrands[$index % $allBrands->count()]->id : null,
                 'category_id' => $category?->id,
                 'sub_category_id' => $subCategory?->id,
                 'short_description' => $item['short'],
                 'description' => $item['desc'],
             ]);
 
-            $variantCount = rand(2, 3);
-            for ($v = 1; $v <= $variantCount; $v++) {
-                ProductVariant::create([
-                    'sku_code' => $sku . '-V' . $v,
+            for ($v = 1; $v <= 2; $v++) {
+                ProductVariant::updateOrCreate(['sku_code' => $sku . '-V' . $v], [
                     'product_id' => $product->id,
-                    'color_id' => $allColors->random()->id,
-                    'size_id' => $allSizes->random()->id,
+                    'color_id' => $allColors[($index + $v - 1) % $allColors->count()]->id,
+                    'size_id' => $allSizes->values()[($index + $v - 1) % $allSizes->count()]->id,
                     'selling_price' => $product->selling_price,
                     'discount_price' => $product->discount_price,
-                    'current_stock' => rand(5, 50),
+                    'current_stock' => 20 + $index + $v,
                 ]);
             }
         }
