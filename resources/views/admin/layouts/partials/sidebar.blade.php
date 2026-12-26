@@ -85,7 +85,7 @@
                             <a href="{{ route('color.index') }}" class="nav-link {{ request()->routeIs('color.*') ? 'active' : '' }}">Colors</a>
                         </li>
                         <li class="nav-item">
-                            <a href="{{ route('size.index') }}" class="nav-link {{ request()->routeIs('size.*') ? 'active' : '' }}">Sizes</a>
+                            <a href="{{ route('size.index') }}" class="nav-link {{ request()->routeIs('size.*') ? 'active' : '' }}">Age Groups</a>
                         </li>
                         <li class="nav-item">
                             <a href="{{ route('tag.index') }}" class="nav-link {{ request()->routeIs('tag.*') ? 'active' : '' }}">Tags</a>

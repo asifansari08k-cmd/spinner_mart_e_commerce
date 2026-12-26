@@ -38,9 +38,9 @@
                                 @error('name') <small class="text-danger mb-md-3 mb-2 d-block">{{ $message }}</small> @enderror
                             </div>
                             <div class="col-lg-12 col-md-12 col-12">
-                                <label for="email">Email</label>
-                                <input type="text" id="email" name="email" placeholder="Your email here.." value="{{ old('email') }}">
-                                @error('email') <small class="text-danger mb-md-3 mb-2 d-block">{{ $message }}</small> @enderror
+                                <label for="phone">Mobile / WhatsApp Number</label>
+                                <input type="tel" id="phone" name="phone" placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" maxlength="10" value="{{ old('phone') }}" required>
+                                @error('phone') <small class="text-danger mb-md-3 mb-2 d-block">{{ $message }}</small> @enderror
                             </div>
                             <div class="col-lg-12 col-md-12 col-12">
                                 <div class="form-group">

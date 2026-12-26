@@ -76,9 +76,18 @@
                 <x-input name="name" label="Product Name" placeholder="Product Name" />
                 <x-textarea name="short_description" label="Short Description" placeholder="Short Description..." />
 
-                <x-select label="Select Tags" name="tags[]" class="tags-select-multiple" :multiple="true">
+                @php
+                    $selectedTags = array_map('strval', (array) old('tags', []));
+                @endphp
+                <input type="hidden" name="tags_present" value="1">
+                <x-select label="Select or type Tags" name="tags[]" class="tags-select-multiple" :multiple="true">
                     @foreach ($tags ?? [] as $tag)
-                    <option value="{{ $tag?->id }}">{{ $tag->name }}</option>
+                    <option value="id:{{ $tag->id }}" @selected(in_array('id:'.$tag->id, $selectedTags, true))>{{ $tag->name }}</option>
+                    @endforeach
+                    @foreach($selectedTags as $selectedTag)
+                        @if(str_starts_with($selectedTag, 'name:') && !collect($tags ?? [])->contains('name', substr($selectedTag, 5)))
+                        <option value="{{ $selectedTag }}" selected>{{ substr($selectedTag, 5) }}</option>
+                        @endif
                     @endforeach
                 </x-select>
             </fieldset>
@@ -96,39 +105,52 @@
                     </div>
 
                     <div class="col-md-6">
-                        <x-select name="brand" label="Select Brand">
+                        <x-select name="brand" label="Select or type Brand" class="catalog-name-select">
                             <option value="">Select Brand</option>
 
                             @foreach ($brands ?? [] as $brand)
-                            <option value="{{ $brand?->id }}" @selected(old('brand') == $brand->id)>{{ $brand->name }}</option>
+                            <option value="id:{{ $brand->id }}" @selected(old('brand') === 'id:'.$brand->id)>{{ $brand->name }}</option>
                             @endforeach
+
+                            @if(str_starts_with((string) old('brand'), 'name:'))
+                            <option value="{{ old('brand') }}" selected>{{ substr(old('brand'), 5) }}</option>
+                            @endif
                         </x-select>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6">
-                        <x-select name="category" id="category" label="Select Category">
+                        <x-select name="category" id="category" label="Select or type Category" class="catalog-name-select">
                             <option value="">Select Category</option>
 
                             @foreach ($categories ?? [] as $category)
-                            <option value="{{ $category?->id }}" @selected(old('category') == $category->id)>{{ $category->name }}</option>
+                            <option value="id:{{ $category->id }}" @selected(old('category') === 'id:'.$category->id)>{{ $category->name }}</option>
                             @endforeach
+
+                            @if(str_starts_with((string) old('category'), 'name:'))
+                            <option value="{{ old('category') }}" selected>{{ substr(old('category'), 5) }}</option>
+                            @endif
                         </x-select>
                     </div>
 
                     <div class="col-md-6">
-                        <x-select name="sub_category" label="Select Sub Category">
+                        <x-select name="sub_category" label="Select or type Sub Category" class="catalog-name-select">
                             <option value="">Select Sub Category</option>
 
                             @foreach ($subCategories ?? [] as $subCategory)
                                 <option
-                                    value="{{ $subCategory->id }}"
-                                    data-category="{{ $subCategory->category_id }}"
+                                    value="id:{{ $subCategory->id }}"
+                                    data-category="id:{{ $subCategory->category_id }}"
+                                    @selected(old('sub_category') === 'id:'.$subCategory->id)
                                 >
                                     {{ $subCategory->name }}
                                 </option>
                             @endforeach
+
+                            @if(str_starts_with((string) old('sub_category'), 'name:'))
+                            <option value="{{ old('sub_category') }}" selected>{{ substr(old('sub_category'), 5) }}</option>
+                            @endif
                         </x-select>
                     </div>
                 </div>
@@ -293,9 +315,31 @@
         //Select2 for Tags
         if ($(".tags-select-multiple").length) {
             $(".tags-select-multiple").select2({
-                placeholder: "Select Tags"
+                placeholder: "Select or type tags",
+                tags: true,
+                createTag: function(params) {
+                    const term = $.trim(params.term);
+                    return term ? {
+                        id: 'name:' + term,
+                        text: term,
+                        newTag: true
+                    } : null;
+                }
             });
         }
+
+        $(".catalog-name-select").select2({
+            width: '100%',
+            tags: true,
+            createTag: function(params) {
+                const term = $.trim(params.term);
+                return term ? {
+                    id: 'name:' + term,
+                    text: term,
+                    newTag: true
+                } : null;
+            }
+        });
     });
 
 </script>
@@ -446,7 +490,8 @@
             subCategorySelect.querySelectorAll('option[data-category]')
         );
 
-        const oldSubCategory = "{{ old('sub_category') }}";
+        const oldSubCategory = @json(old('sub_category', ''));
+        const oldCategory = @json(old('category', ''));
 
         // Load sub categories for selected category
         function loadSubCategories(categoryId) {
@@ -464,6 +509,15 @@
                     subCategorySelect.appendChild(newOption);
                 }
             });
+
+            if (
+                oldSubCategory
+                && oldSubCategory.startsWith('name:')
+                && categoryId === oldCategory
+            ) {
+                const customOption = new Option(oldSubCategory.slice(5), oldSubCategory, true, true);
+                subCategorySelect.appendChild(customOption);
+            }
         }
 
         categorySelect.addEventListener('change', function() {

@@ -11,14 +11,27 @@ class OrderController extends Controller
 {
     public function index()
     {
-        // Get all orders for admin
-        $orders = Order::latest()->get();
+        $orders = Order::with([
+            'user',
+            'items.product.media',
+            'items.variant.color',
+            'items.variant.size',
+            'addresses',
+        ])->latest()->get();
 
         return view('admin.order.index', compact('orders'));
     }
 
     public function show(Order $order)
     {
+        $order->load([
+            'user',
+            'items.product.media',
+            'items.variant.color',
+            'items.variant.size',
+            'addresses',
+        ]);
+
         $billingAddress = $order->addresses->where('address_type', 'billing')->first();
         $shippingAddress = $order->addresses->where('address_type', 'shipping')->first();
 

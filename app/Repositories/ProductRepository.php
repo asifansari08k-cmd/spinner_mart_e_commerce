@@ -2,12 +2,17 @@
 
 namespace App\Repositories;
 
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductDetails;
 use App\Models\ProductVariant;
+use App\Models\SubCategory;
+use App\Models\Tag;
 use Arafat\LaravelRepository\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use App\Repositories\MediaRepository;
 use Illuminate\Support\Facades\Storage;
 
@@ -23,11 +28,73 @@ class ProductRepository extends Repository
         return Product::class;
     }
 
+    private static function resolveCatalogId(string $modelClass, mixed $value, array $identity = []): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        if (preg_match('/^id:(\d+)$/', $value, $matches)) {
+            return (int) $modelClass::query()->findOrFail($matches[1])->id;
+        }
+
+        if (ctype_digit($value) && $modelClass::query()->whereKey($value)->exists()) {
+            return (int) $value;
+        }
+
+        $name = str_starts_with($value, 'name:') ? trim(substr($value, 5)) : $value;
+        if ($name === '') {
+            return null;
+        }
+
+        $identity['name'] = $name;
+        $existing = $modelClass::query()->where($identity)->first();
+        if ($existing) {
+            return (int) $existing->id;
+        }
+
+        $defaults = [];
+        if ($modelClass !== Tag::class) {
+            $baseSlug = Str::slug($name);
+            $slug = $baseSlug;
+            $suffix = 1;
+
+            while ($modelClass::query()->where('slug', $slug)->exists()) {
+                $slug = $baseSlug . '-' . $suffix++;
+            }
+
+            $defaults['slug'] = $slug;
+        }
+
+        return (int) $modelClass::query()->firstOrCreate($identity, $defaults)->id;
+    }
+
+    private static function resolveCatalogValues(Request $request): array
+    {
+        $brandId = self::resolveCatalogId(Brand::class, $request->input('brand'));
+        $categoryId = self::resolveCatalogId(Category::class, $request->input('category'));
+        $subCategoryId = self::resolveCatalogId(
+            SubCategory::class,
+            $request->input('sub_category'),
+            ['category_id' => $categoryId]
+        );
+        $tagIds = collect($request->input('tags', []))
+            ->map(fn ($tag) => self::resolveCatalogId(Tag::class, $tag))
+            ->filter()
+            ->values()
+            ->all();
+
+        return [$brandId, $categoryId, $subCategoryId, $tagIds];
+    }
+
     public static function storeByRequest(Request $request): Product
     {
-        if ($request->hasFile("thumbnail")) {
-            $thumbnail = null;
+        [$brandId, $categoryId, $subCategoryId, $tagIds] = self::resolveCatalogValues($request);
+        $thumbnail = null;
 
+        if ($request->hasFile("thumbnail")) {
             $thumbnail = MediaRepository::storeByRequest($request->file("thumbnail"), "product", "image");
         }
 
@@ -54,17 +121,15 @@ class ProductRepository extends Repository
 
         ProductDetails::create([
             "product_id" => $product->id,
-            "brand_id" => $request->brand,
-            "category_id" => $request->category,
-            "sub_category_id" => $request->sub_category,
+            "brand_id" => $brandId,
+            "category_id" => $categoryId,
+            "sub_category_id" => $subCategoryId,
             "short_description" => $request->short_description,
             "description" => $request->description,
             "additional_info" => $request->additional_information,
         ]);
 
-        $tags = $request->tags;
-
-        $product->tags()->sync($tags);
+        $product->tags()->sync($tagIds);
 
         $galleryImages = $request->file("gallery_images");
         $mediaIds = [];
@@ -97,6 +162,8 @@ class ProductRepository extends Repository
     public static function updateByRequest(Request $request, Product $product): Product
     {
         return DB::transaction(function () use ($request, $product) {
+            [$brandId, $categoryId, $subCategoryId, $tagIds] = self::resolveCatalogValues($request);
+
             // Thumbnail update
             if ($request->hasFile('thumbnail')) {
                 if ($product?->media && Storage::exists($product?->media?->src)) {
@@ -117,9 +184,12 @@ class ProductRepository extends Repository
                 );
             }
 
+            $oldSku = $product->sku_code;
+
             // Product main table
             $product->update([
                 'name' => $request->name,
+                'sku_code' => $request->product_sku,
                 'buying_price' => $request->buying_price,
                 'selling_price' => $request->selling_price,
                 "discount_price" => $request->discount_price,
@@ -129,11 +199,19 @@ class ProductRepository extends Repository
                 "is_trending" => $request->boolean('is_trending'),
             ]);
 
+            if ($product->sku_code !== $oldSku) {
+                $product->variants()
+                    ->whereNull('color_id')
+                    ->whereNull('size_id')
+                    ->where('sku_code', $oldSku)
+                    ->update(['sku_code' => $product->sku_code]);
+            }
+
             // Product details table
             $product->details()->update([
-                'brand_id' => $request->brand,
-                'category_id' => $request->category,
-                'sub_category_id' => $request->sub_category,
+                'brand_id' => $brandId,
+                'category_id' => $categoryId,
+                'sub_category_id' => $subCategoryId,
                 'short_description' => $request->short_description,
                 'description' => $request->description,
                 'additional_info' => $request->additional_information,
@@ -142,8 +220,8 @@ class ProductRepository extends Repository
             // Tags
             $product->refresh();
 
-            if ($request->tags) {
-                $product->tags()->sync($request->tags);
+            if ($request->has('tags') || $request->has('tags_present')) {
+                $product->tags()->sync($tagIds);
             }
 
             // Delete existing gallery images

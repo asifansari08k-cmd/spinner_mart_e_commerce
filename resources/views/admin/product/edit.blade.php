@@ -52,6 +52,15 @@
 @endpush
 
 @section('content')
+@php
+    $selectedBrand = (string) old('brand', $product->details?->brand_id ? 'id:'.$product->details->brand_id : '');
+    $selectedCategory = (string) old('category', $product->details?->category_id ? 'id:'.$product->details->category_id : '');
+    $selectedSubCategory = (string) old('sub_category', $product->details?->sub_category_id ? 'id:'.$product->details->sub_category_id : '');
+    $defaultTagValues = old('tags_present')
+        ? []
+        : collect($productTags ?? [])->map(fn ($id) => 'id:'.$id)->all();
+    $selectedTags = array_map('strval', (array) old('tags', $defaultTagValues));
+@endphp
 {{-- Edit Product --}}
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -76,10 +85,15 @@
                 <x-input name="name" label="Product Name" placeholder="Product Name" :value="$product?->name" />
                 <x-textarea name="short_description" label="Short Description" placeholder="Short Description..." :value="$product->details?->short_description ?? ''" />
 
-                <x-select label="Select Tags" name="tags[]" class="tags-select-multiple" :multiple="true">
+                <input type="hidden" name="tags_present" value="1">
+                <x-select label="Select or type Tags" name="tags[]" class="tags-select-multiple" :multiple="true">
                     @foreach ($tags ?? [] as $tag)
-                    <option value="{{ $tag?->id }}" {{ in_array($tag?->id, $productTags ?? []) ? 'selected' : '' }}>
-                        {{ $tag->name }}</option>
+                    <option value="id:{{ $tag->id }}" @selected(in_array('id:'.$tag->id, $selectedTags, true))>{{ $tag->name }}</option>
+                    @endforeach
+                    @foreach($selectedTags as $selectedTag)
+                        @if(str_starts_with($selectedTag, 'name:') && !collect($tags ?? [])->contains('name', substr($selectedTag, 5)))
+                        <option value="{{ $selectedTag }}" selected>{{ substr($selectedTag, 5) }}</option>
+                        @endif
                     @endforeach
                 </x-select>
             </fieldset>
@@ -91,38 +105,47 @@
 
                 <div class="row">
                     <div class="col-md-6 d-flex flex-column">
-                        <x-input name="product_sku" id="product_sku" label="Product SKU" placeholder="Product SKU" :value="$product?->sku_code" readonly />
+                        <x-input name="product_sku" id="product_sku" label="Product SKU" placeholder="Product SKU" :value="$product?->sku_code" />
                     </div>
 
                     <div class="col-md-6">
-                        <x-select name="brand" label="Select Brand">
+                        <x-select name="brand" label="Select or type Brand" class="catalog-name-select">
                             <option value="">Select Brand</option>
                             @foreach ($brands ?? [] as $brand)
-                            <option value="{{ $brand?->id }}" {{ $product->details->brand_id == $brand?->id ? 'selected' : '' }}>
+                            <option value="id:{{ $brand->id }}" @selected($selectedBrand === 'id:'.$brand->id)>
                                 {{ $brand->name }}</option>
                             @endforeach
+                            @if(str_starts_with($selectedBrand, 'name:'))
+                            <option value="{{ $selectedBrand }}" selected>{{ substr($selectedBrand, 5) }}</option>
+                            @endif
                         </x-select>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6">
-                        <x-select name="category" id="category" label="Select Category">
+                        <x-select name="category" id="category" label="Select or type Category" class="catalog-name-select">
                             <option value="">Select Category</option>
                             @foreach ($categories ?? [] as $category)
-                            <option value="{{ $category?->id }}" {{ $product->details->category_id == $category?->id ? 'selected' : '' }}>{{ $category->name }}
+                            <option value="id:{{ $category->id }}" @selected($selectedCategory === 'id:'.$category->id)>{{ $category->name }}
                             </option>
                             @endforeach
+                            @if(str_starts_with($selectedCategory, 'name:'))
+                            <option value="{{ $selectedCategory }}" selected>{{ substr($selectedCategory, 5) }}</option>
+                            @endif
                         </x-select>
                     </div>
 
                     <div class="col-md-6">
-                        <x-select name="sub_category" label="Select Sub Category">
+                        <x-select name="sub_category" label="Select or type Sub Category" class="catalog-name-select">
                             <option value="">Select Sub Category</option>
                             @foreach ($subCategories ?? [] as $subCategory)
-                            <option value="{{ $subCategory?->id }}" {{ $product->details->sub_category_id == $subCategory?->id ? 'selected' : '' }}>
+                            <option value="id:{{ $subCategory->id }}" data-category="id:{{ $subCategory->category_id }}" @selected($selectedSubCategory === 'id:'.$subCategory->id)>
                                 {{ $subCategory->name }}</option>
                             @endforeach
+                            @if(str_starts_with($selectedSubCategory, 'name:'))
+                            <option value="{{ $selectedSubCategory }}" selected>{{ substr($selectedSubCategory, 5) }}</option>
+                            @endif
                         </x-select>
                     </div>
                 </div>
@@ -297,9 +320,31 @@
 
         //Select2 for tags
         'use strict'
-        if ($(".tags-select-multiple").length) {
-            $(".tags-select-multiple").select2();
-        }
+        $(".tags-select-multiple").select2({
+            placeholder: "Select or type tags",
+            tags: true,
+            createTag: function(params) {
+                const term = $.trim(params.term);
+                return term ? {
+                    id: 'name:' + term,
+                    text: term,
+                    newTag: true
+                } : null;
+            }
+        });
+
+        $(".catalog-name-select").select2({
+            width: '100%',
+            tags: true,
+            createTag: function(params) {
+                const term = $.trim(params.term);
+                return term ? {
+                    id: 'name:' + term,
+                    text: term,
+                    newTag: true
+                } : null;
+            }
+        });
     });
 
 </script>

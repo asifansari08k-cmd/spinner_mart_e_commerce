@@ -323,7 +323,7 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="return_reason" class="form-label text-danger">What is the issue with your order? *</label>
-                        <textarea class="form-control" name="return_reason" id="return_reason" rows="3" required placeholder="e.g. Product is damaged, wrong size..."></textarea>
+                        <textarea class="form-control" name="return_reason" id="return_reason" rows="3" required placeholder="e.g. Product is damaged, wrong age group..."></textarea>
                     </div>
                     <p class="text-muted small mb-0">Our support team will review your request and contact you soon.</p>
                 </div>

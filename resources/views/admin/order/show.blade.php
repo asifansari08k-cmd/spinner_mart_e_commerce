@@ -3,6 +3,9 @@
 @php
 use App\Enums\OrderStatusEnums;
 use App\Enums\PaymentStatusEnums;
+
+$customerName = $billingAddress?->name ?? $shippingAddress?->name ?? $order->user?->name;
+$customerPhone = $billingAddress?->phone ?? $shippingAddress?->phone ?? $order->user?->phone;
 @endphp
 
 @push('style')
@@ -75,12 +78,18 @@ use App\Enums\PaymentStatusEnums;
         <div>
             <h4 class="mb-1 fw-bold">Order Details #{{ $order->order_number }}</h4>
             <span class="text-muted">Placed on {{ $order->created_at->format('d M, Y h:i A') }}</span>
+            <div class="text-muted mt-1">
+                Customer: <strong>{{ $customerName ?? 'N/A' }}</strong>
+                <span class="mx-1">·</span>
+                Mobile / WhatsApp: <strong>{{ $customerPhone ?? 'N/A' }}</strong>
+            </div>
         </div>
 
         <div>
             <a href="{{ route('admin.order.index') }}" class="btn btn-secondary mr-2">
                 <i data-feather="arrow-left" class="icon-sm mr-1"></i> Back to Orders
             </a>
+            @include('admin.order.partials.whatsapp-button', ['order' => $order])
             <a href="{{ route('admin.order.invoice', $order->order_number) }}" target="_blank" class="btn btn-primary">
                 <i data-feather="printer" class="icon-sm mr-1"></i> Print Invoice
             </a>
@@ -232,11 +241,11 @@ use App\Enums\PaymentStatusEnums;
                     <h6 class="fw-bold mb-0"><i data-feather="map" class="icon-sm mr-2"></i> Billing Address</h6>
                 </div>
                 <div class="card-body text-muted">
-                    <strong class="text-dark d-block mb-1">{{ $billingAddress?->name ?? 'N/A' }}</strong>
+                    <strong class="text-dark d-block mb-1">{{ $billingAddress?->name ?? $order->user?->name ?? 'N/A' }}</strong>
                     <p class="mb-1">{{ $billingAddress?->address }}</p>
                     <p class="mb-1">{{ $billingAddress?->city }}, {{ $billingAddress?->post_code }}</p>
                     <p class="mb-2 text-capitalize">{{ $billingAddress?->country }}</p>
-                    <p class="mb-0"><a href="tel:{{$billingAddress?->phone}}"><i data-feather="phone" class="icon-sm mr-1"></i> {{ $billingAddress?->phone }}</a></p>
+                    <p class="mb-0"><a href="tel:{{$billingAddress?->phone ?? $order->user?->phone}}"><i data-feather="phone" class="icon-sm mr-1"></i> {{ $billingAddress?->phone ?? $order->user?->phone }}</a></p>
                     @if($billingAddress?->email)
                     <p class="mb-0"><a href="mailto:{{$billingAddress?->email}}"><i data-feather="mail" class="icon-sm mr-1"></i> {{ $billingAddress?->email }}</a></p>
                     @endif
@@ -252,11 +261,11 @@ use App\Enums\PaymentStatusEnums;
                 </div>
                 <div class="card-body text-muted">
                     @if($shippingAddress)
-                    <strong class="text-dark d-block mb-1">{{ $shippingAddress?->name ?? 'N/A' }}</strong>
+                    <strong class="text-dark d-block mb-1">{{ $shippingAddress?->name ?? $order->user?->name ?? 'N/A' }}</strong>
                     <p class="mb-1">{{ $shippingAddress?->address }}</p>
                     <p class="mb-1">{{ $shippingAddress?->city }}, {{ $shippingAddress?->post_code }}</p>
                     <p class="mb-2 text-capitalize">{{ $shippingAddress?->country }}</p>
-                    <p class="mb-0"><a href="tel:{{$shippingAddress?->phone}}"><i data-feather="phone" class="icon-sm mr-1"></i> {{ $shippingAddress?->phone }}</a></p>
+                    <p class="mb-0"><a href="tel:{{$shippingAddress?->phone ?? $order->user?->phone}}"><i data-feather="phone" class="icon-sm mr-1"></i> {{ $shippingAddress?->phone ?? $order->user?->phone }}</a></p>
                     @if($shippingAddress?->email)
                     <p class="mb-0"><a href="mailto:{{$shippingAddress?->email}}"><i data-feather="mail" class="icon-sm mr-1"></i> {{ $shippingAddress?->email }}</a></p>
                     @endif
@@ -299,8 +308,8 @@ use App\Enums\PaymentStatusEnums;
                                         @if($item->sku_code)
                                         <p class="text-muted d-block">SKU: {{ $item->sku_code }}</p>
                                         @endif
-                                        @if($item->variant_name && $item->variant_name !== 'Default Variant')
-                                        <p class="text-muted d-block">{{ $item->variant_name }}</p>
+                                        @if($item->variant_label)
+                                        <p class="text-muted d-block">{{ $item->variant_label }}</p>
                                         @endif
                                     </div>
                                 </div>
@@ -345,7 +354,7 @@ use App\Enums\PaymentStatusEnums;
                             </tr>
                             <tr class="border-top">
                                 <td class="fw-bold text-dark pt-3 pb-0" style="font-size: 16px;">Grand Total:</td>
-                                <td class="text-right fw-bold text-primary pt-3 pb-0" style="font-size: 18px;">{{ format_price($order->grand_total) }}</td>
+                                <td class="text-right fw-bold text-primary pt-3 pb-0" style="font-size: 18px;">₹{{ number_format((float) $order->grand_total, 2) }}</td>
                             </tr>
                         </tbody>
                     </table>

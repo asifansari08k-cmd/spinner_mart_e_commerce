@@ -94,7 +94,7 @@
                                                         @php
                                                         $attrs = [];
                                                         if ($cart->variant->color?->name) $attrs[] = 'Color: ' . $cart->variant->color->name;
-                                                        if ($cart->variant->size?->name) $attrs[] = 'Size: ' . $cart->variant->size->name;
+                                                        if ($cart->variant->size?->name) $attrs[] = 'Age Group: ' . $cart->variant->size->name;
                                                         @endphp
 
                                                         {{ implode(' | ', $attrs) }}

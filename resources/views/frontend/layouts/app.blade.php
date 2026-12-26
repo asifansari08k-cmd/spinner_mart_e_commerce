@@ -138,7 +138,7 @@
 
                                             <div id="qv-size-container" class="product-filter-item color filter-size d-none">
                                                 <div class="color-name">
-                                                    <span>Size:</span>
+                                                    <span>Age Group:</span>
                                                     <ul id="qv-sizes"></ul>
                                                 </div>
                                             </div>

@@ -27,4 +27,18 @@ class OrderItem extends Model
     {
         return $this->price * $this->quantity;
     }
+
+    public function getVariantLabelAttribute(): ?string
+    {
+        if ($this->variant_name && $this->variant_name !== 'Default Variant') {
+            return $this->variant_name;
+        }
+
+        $attributes = array_filter([
+            $this->variant?->color?->name ? 'Color: ' . $this->variant->color->name : null,
+            $this->variant?->size?->name ? 'Size: ' . $this->variant->size->name : null,
+        ]);
+
+        return $attributes === [] ? null : implode(' | ', $attributes);
+    }
 }
