@@ -51,8 +51,8 @@ if (!function_exists('format_price')) {
      */
     function format_price($amount, $showDecimals = true)
     {
-        // Retrieve the currency symbol from settings, defaulting to '৳' if not set
-        $symbol = get_setting('currency_symbol', '৳');
+        // Retrieve the currency symbol from settings, defaulting to rupees if not set
+        $symbol = get_setting('currency_symbol', '₹');
 
         // Determine the number of decimal places based on the $showDecimals parameter
         $decimals = $showDecimals ? 2 : 0;

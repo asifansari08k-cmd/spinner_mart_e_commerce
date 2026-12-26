@@ -93,10 +93,10 @@
                                                 <input type="text" placeholder="Company Name" id="Company" name="company" value="{{old('company')}}">
                                             </div>
                                             <div class="col-lg-6 col-md-12 col-12">
-                                                <input type="email" placeholder="Email Address" id="email4" name="email" value="{{old('email') ?? $user->email}}">
+                                                <input type="email" placeholder="Email Address (optional)" id="email4" name="email" value="{{old('email', $user?->email)}}">
                                             </div>
                                             <div class="col-lg-6 col-md-12 col-12">
-                                                <input type="tel" placeholder="Phone*" id="email2" name="phone" value="{{old('phone')}}">
+                                                <input type="tel" placeholder="Phone*" id="email2" name="phone" value="{{old('phone', $user?->phone)}}">
                                             </div>
                                             <div class="col-lg-12 col-md-12 col-12">
                                                 <input type="text" placeholder="Address*" id="Adress" name="address" value="{{old('address')}}">
@@ -251,15 +251,7 @@
                                                 <ul>
                                                     <li>
                                                         <input id="remove" type="radio" name="payment_method" checked="checked" value="cod">
-                                                        <label for="remove" class="text-dark">Cash on Delivery</label>
-                                                    </li>
-                                                    <li>
-                                                        <input id="add" type="radio" name="payment_method" value="sslcommerz" disabled >
-                                                        <label for="add" style="cursor: not-allowed;">Pay With SSLCOMMERZ</label>
-                                                    </li>
-                                                    <li >
-                                                        <input id="getway" type="radio" name="payment_method" value="stripe" disabled>
-                                                        <label for="getway" style="cursor: not-allowed;">Pay With STRIPE</label>
+                                                        <label for="remove" class="text-dark">Cash on Delivery / Confirm on WhatsApp</label>
                                                     </li>
                                                 </ul>
                                             </div>

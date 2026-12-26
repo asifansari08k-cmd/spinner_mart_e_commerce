@@ -30,20 +30,30 @@
                 <div class="col-lg-5">
                     <div class="product-single-img">
                         <div class="product-active owl-carousel">
-                            @forelse($product?->galleries ?? [] as $gallary)
+                            @php
+                                $availableGalleries = $product?->galleries?->filter(fn($gallery) => \Illuminate\Support\Facades\Storage::exists($gallery->src)) ?? collect();
+                                $hasProductImage = $product?->media && \Illuminate\Support\Facades\Storage::exists($product->media->src);
+                            @endphp
+                            @forelse($availableGalleries as $gallary)
                             <div class="item">
                                 <img src="{{Storage::url($gallary?->src)}}" alt="Gallary Image">
                             </div>
                             @empty
+                            @if($hasProductImage)
                             <div class="item">
-                                <img src="{{$product?->thumbnail}}" alt="Thumbnail Image">
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($product->media->src) }}" alt="{{ $product->name }}">
                             </div>
+                            @else
+                            <div class="item">
+                                <x-toy-placeholder :category="$product->details?->category?->slug ?? ''" :label="$product->name" />
+                            </div>
+                            @endif
                             @endforelse
                         </div>
 
-                        @if($product?->galleries)
+                        @if($availableGalleries->isNotEmpty())
                         <div class="product-thumbnil-active  owl-carousel">
-                            @foreach($product?->galleries ?? [] as $gallary)
+                            @foreach($availableGalleries as $gallary)
                             <div class="item">
                                 <img src="{{Storage::url($gallary?->src)}}" alt="Gallary Thumb">
                             </div>

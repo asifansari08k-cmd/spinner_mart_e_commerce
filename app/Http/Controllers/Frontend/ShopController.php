@@ -21,14 +21,20 @@ class ShopController extends Controller
 
     public function index(Request $request)
     {
-        $categories = Category::with('subCategories')->get();
+        $categories = Category::with(['subCategories', 'media'])->get();
         $tags = Tag::all();
         $sizes = Size::all();
         $colors = Color::all();
-        $brands = Brand::all();
+        $brands = Brand::with('media')->get();
 
         // Base Query 
-        $query = Product::with(['tags'])->where('is_active', 1);
+        $query = Product::with([
+            'media',
+            'details.category',
+            'tags',
+            'variants.color',
+            'variants.size',
+        ])->where('is_active', 1);
 
         // Search Query
         if ($request->filled('search')) {

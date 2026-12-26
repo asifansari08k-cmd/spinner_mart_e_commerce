@@ -29,7 +29,7 @@
                     <div class="wpo-accountForm form-style">
                         <div class="fromTitle">
                             <h2>Signup</h2>
-                            <p>Sign into your pages account</p>
+                            <p>Create your Ashrittoys account</p>
                         </div>
                         <div class="row">
                             <div class="col-lg-12 col-md-12 col-12">
@@ -67,7 +67,7 @@
                             </div>
                         </div>
 
-                        <p class="subText">Sign into your pages account <a href="{{ route('login') }}">Login</a></p>
+                        <p class="subText">Already have an account? <a href="{{ route('login') }}">Login</a></p>
                     </div>
                 </form>
             </div>

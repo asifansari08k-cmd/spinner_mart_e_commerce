@@ -5,7 +5,9 @@ $qvData = [
 'id' => $product->id,
 'name' => $product->name,
 'slug' => $product->slug,
-'image' => asset($product->thumbnail),
+'image' => $product->media && \Illuminate\Support\Facades\Storage::exists($product->media->src)
+    ? \Illuminate\Support\Facades\Storage::url($product->media->src)
+    : asset('frontend/assets/images/toy-placeholder.svg'),
 'short_desc' => \Illuminate\Support\Str::limit($product->details?->short_description ?? 'No description available', 120),
 'base_price' => $product->discount_price > 0 ? $product->discount_price : $product->selling_price,
 'old_price' => $product->discount_price > 0 ? $product->selling_price : null,
@@ -30,7 +32,11 @@ return [
 <div class="product-item min-w-0">
     <div class="image position-relative">
         {{-- Product Thumbnail --}}
-        <img src="{{ asset($product->thumbnail) }}" alt="{{ $product->name }}" style="height: 100%; object-fit: contain;">
+        @if($product->media && \Illuminate\Support\Facades\Storage::exists($product->media->src))
+        <img src="{{ \Illuminate\Support\Facades\Storage::url($product->media->src) }}" alt="{{ $product->name }}" style="height: 100%; object-fit: contain;">
+        @else
+        <x-toy-placeholder :category="$product->details?->category?->slug ?? ''" :label="$product->name" />
+        @endif
 
         {{-- Tags Wrapper --}}
         <div class="tags-wrapper position-absolute z-index-2" style="top: 8%; left: 5%;">

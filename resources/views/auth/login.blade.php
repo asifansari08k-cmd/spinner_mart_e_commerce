@@ -28,12 +28,12 @@
                     <div class="wpo-accountForm form-style">
                         <div class="fromTitle">
                             <h2>Login</h2>
-                            <p>Sign into your pages account</p>
+                            <p>Sign in to your Ashrittoys account</p>
                         </div>
                         <div class="row">
                             <div class="col-lg-12 col-md-12 col-12">
                                 <label for="phone">Mobile / WhatsApp Number</label>
-                                <input type="text" id="phone" name="phone" placeholder="9876543210 or admin@gmail.com" value="{{ old('phone') }}" required>
+                                <input type="tel" id="phone" name="phone" placeholder="Enter 10-digit mobile number" value="{{ old('phone') }}" required>
                                 @error('phone') <small class="text-danger mb-md-3 mb-2 d-block">{{ $message }}</small> @enderror
                             </div>
                             <div class="col-lg-12 col-md-12 col-12">
@@ -71,3 +71,26 @@
     </div>
 </div>
 @endsection
+
+@push('style')
+<style>
+    @media (max-width: 767px) {
+        .wpo-accountInfo .image {
+            max-height: 135px;
+            overflow: hidden;
+            margin: 8px auto;
+        }
+
+        .wpo-accountInfo .image img {
+            max-height: 135px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+        .wpo-accountInfo .back-home {
+            display: none;
+        }
+    }
+</style>
+@endpush

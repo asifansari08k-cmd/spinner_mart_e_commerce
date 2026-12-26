@@ -10,27 +10,15 @@
 
             @forelse($sliders as $slider)
             <div class="hero-slider-item">
-                <div class="slider-bg">
-                    <img src="{{ $slider->thumbnail }}" alt="Hero Slider">
-                </div>
-
-                @if($slider->btn_text)
-                <div class="slider-content">
-                    <div class="slide-title">
-                        <h2>{{$slider->title}}</h2>
-                    </div>
-                    <a class="theme-btn" href="{{ $slider->btn_link ?? route('shop') }}">{{ $slider->btn_text }}</a>
-                </div>
-                @endif
+                <a class="toy-hero-link" href="{{ url('/shop') }}" aria-label="Shop toys at Ashrittoys">
+                    <img src="{{ $slider->thumbnail }}" alt="{{ $slider->title ?: 'Shop toys at Ashrittoys' }}">
+                </a>
             </div>
             @empty
             <div class="hero-slider-item">
-                <div class="slider-bg">
-                    <img src="{{ asset('frontend/assets/images/slider/slide-1.jpg') }}" alt="Default Slider">
-                </div>
-                <div class="slider-content">
-                    <a class="theme-btn" href="{{ route('shop') }}">Shop Now</a>
-                </div>
+                <a class="toy-hero-link" href="{{ url('/shop') }}" aria-label="Shop toys at Ashrittoys">
+                    <img src="{{ asset('frontend/assets/images/slider/ashrittoys-slide-1.svg') }}" alt="Play big, dream big at Ashrittoys">
+                </a>
             </div>
             @endforelse
 
@@ -46,11 +34,11 @@
         <li><a href="{{ get_setting('instagram_url') }}"><i class="ti-instagram"></i></a></li>
         @endif
 
-        @if(get_setting('tiktok_url'))
+        @if(get_setting('whatsapp_url'))
         <li>
-            <a href="{{ get_setting('tiktok_url') }}">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-3.77V2h-3.45v13.67a2.89 2.89 0 1 1-2.89-2.89c.3 0 .59.05.86.13V9.4a6.34 6.34 0 1 0 5.48 6.28V8.26a8.16 8.16 0 0 0 4.77 1.53V6.34a4.83 4.83 0 0 1-1-.65z"/>
+            <a href="{{ get_setting('whatsapp_url') }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with Ashrittoys on WhatsApp">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M20.52 3.48A11.8 11.8 0 0 0 12.08 0C5.54 0 .22 5.32.22 11.86c0 2.09.55 4.13 1.6 5.92L.12 24l6.37-1.67a11.8 11.8 0 0 0 5.59 1.42h.01c6.54 0 11.86-5.32 11.86-11.86a11.8 11.8 0 0 0-3.43-8.41ZM12.09 21.73a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.78.99 1.01-3.68-.23-.38a9.85 9.85 0 1 1 8.39 4.66Zm5.41-7.38c-.3-.15-1.78-.88-2.06-.98-.28-.1-.48-.15-.69.15-.2.31-.79.99-.97 1.19-.18.2-.36.23-.66.08-.3-.15-1.27-.47-2.42-1.49-.9-.8-1.5-1.78-1.68-2.08-.18-.3-.02-.46.13-.61.13-.13.3-.36.45-.54.15-.18.2-.3.3-.51.1-.2.05-.38-.02-.54-.08-.15-.69-1.66-.94-2.27-.25-.59-.5-.51-.69-.52h-.58c-.2 0-.53.08-.81.38-.28.3-1.07 1.04-1.07 2.55s1.1 2.96 1.25 3.16c.15.2 2.16 3.3 5.23 4.63.73.31 1.3.5 1.75.64.74.23 1.41.2 1.94.12.59-.09 1.78-.73 2.03-1.43.25-.71.25-1.32.18-1.44-.08-.13-.28-.2-.58-.36Z"/>
                 </svg>
             </a>
         </li>
@@ -79,7 +67,11 @@
             <div class="featured-item">
                 <div class="images">
                     <a href="{{ route('shop', ['category' => $category->slug]) }}">
-                        <img src="{{ $category?->thumbnail }}" alt="{{$category?->name}}" class="w-100 h-100 object-fit-contain" style="object-fit:contain !important;">
+                        @if($category->media && \Illuminate\Support\Facades\Storage::exists($category->media->src))
+                        <img src="{{ \Illuminate\Support\Facades\Storage::url($category->media->src) }}" alt="{{ $category->name }}" class="w-100 h-100 object-fit-contain">
+                        @else
+                        <x-toy-placeholder :category="$category->slug" :label="$category->name" />
+                        @endif
                     </a>
                 </div>
                 <div class="text">
@@ -109,7 +101,11 @@
             <div class="col">
                 <div class="brand-item border rounded px-3 py-4 text-center">
                     <a href="{{ route('shop', ['brand' => $brand->slug]) }}">
-                        <img src="{{ $brand->thumbnail }}" alt="{{ $brand->name }}" class="img-fluid brand-logo" loading="lazy">
+                        @if($brand->media && \Illuminate\Support\Facades\Storage::exists($brand->media->src))
+                        <img src="{{ \Illuminate\Support\Facades\Storage::url($brand->media->src) }}" alt="{{ $brand->name }}" class="img-fluid brand-logo" loading="lazy">
+                        @else
+                        <span class="brand-wordmark">{{ $brand->name }}</span>
+                        @endif
                     </a>
                 </div>
             </div>
@@ -132,11 +128,16 @@
         <div class="row">
             <!-- Banner 1 (Timer Banner) -->
             <div class="col-lg-6 col-md-12">
-                <div class="offer-wrap" @if(get_setting('promo_1_image')) style="background: url('{{ get_setting('promo_1_image') }}') no-repeat center center/cover;" @endif>
+                <div class="offer-wrap">
+                    <svg class="offer-toy-art" viewBox="0 0 180 140" aria-hidden="true">
+                        <path d="M25 72h130l-15-31a16 16 0 0 0-15-9H64a17 17 0 0 0-13 7L25 72z" fill="#f7ad38"/>
+                        <path d="m64 35-18 34h40V35zm30 0v34h41l-12-28a10 10 0 0 0-9-6z" fill="#a8e8ee"/>
+                        <rect x="18" y="68" width="145" height="28" rx="12" fill="#e75c55"/><circle cx="55" cy="98" r="16" fill="#26384b"/><circle cx="130" cy="98" r="16" fill="#26384b"/>
+                    </svg>
                     <div class="content">
-                        <h2>{{ get_setting('promo_1_title', 'Stylish Coat') }}</h2>
-                        <span class="offer-price">{{ get_setting('promo_1_price', '$80') }}</span>
-                        <del>{{ get_setting('promo_1_old_price', '$150') }}</del>
+                        <h2>{{ get_setting('promo_1_title', 'Turbo 4x4 RC Stunt Car') }}</h2>
+                        <span class="offer-price">{{ get_setting('promo_1_price', '₹999') }}</span>
+                        <del>{{ get_setting('promo_1_old_price', '₹1,799') }}</del>
 
                         <div class="count-up">
                             @php
@@ -152,10 +153,15 @@
 
             {{-- Banner 2 --}}
             <div class="col-lg-6 col-md-12">
-                <div class="banner-two-wrap" @if(get_setting('promo_2_image')) style="background: url('{{ get_setting('promo_2_image') }}') no-repeat center center/cover;" @endif>
+                <div class="banner-two-wrap">
+                    <svg class="offer-toy-art" viewBox="0 0 180 140" aria-hidden="true">
+                        <rect x="30" y="65" width="48" height="48" rx="9" fill="#6c82e8"/><rect x="82" y="45" width="56" height="68" rx="9" fill="#65c6a9"/>
+                        <circle cx="54" cy="82" r="8" fill="#fff"/><circle cx="110" cy="65" r="8" fill="#fff"/><circle cx="110" cy="93" r="8" fill="#fff"/>
+                        <path d="m146 36 15 25-15 26-15-26z" fill="#f26f5c"/><circle cx="146" cy="61" r="5" fill="#fff1bd"/>
+                    </svg>
                     <div class="text">
-                        <h2>{{ get_setting('promo_2_title', 'New Year Sale') }}</h2>
-                        <h4>{{ get_setting('promo_2_offer_text', 'Up To 70% Off') }}</h4>
+                        <h2>{{ get_setting('promo_2_title', 'New Toy Arrivals') }}</h2>
+                        <h4>{{ get_setting('promo_2_offer_text', 'Up To 50% Off') }}</h4>
                         <a class="theme-btn-s2" href="{{ get_setting('promo_2_link') }}">Shop Now</a>
                     </div>
                 </div>
@@ -205,8 +211,8 @@
                     <path d="M360 224C360 299.111 299.111 360 224 360C148.889 360 88 299.111 88 224C88 148.889 148.889 88 224 88C299.111 88 360 148.889 360 224ZM100.433 224C100.433 292.244 155.756 347.567 224 347.567C292.244 347.567 347.567 292.244 347.567 224C347.567 155.756 292.244 100.433 224 100.433C155.756 100.433 100.433 155.756 100.433 224Z" fill="#F1E2CC" />
                 </svg>
             </div>
-            <div class="left-image">
-                <img src="{{ asset('frontend/assets/images/upcomming-left.png') }}" alt="">
+            <div class="left-image toy-sale-art">
+                <svg viewBox="0 0 180 180" aria-hidden="true"><rect x="28" y="66" width="124" height="82" rx="18" fill="#f26f5c"/><path d="M43 66 65 37h50l23 29z" fill="#65c6a9"/><circle cx="61" cy="148" r="19" fill="#26384b"/><circle cx="125" cy="148" r="19" fill="#26384b"/></svg>
             </div>
             <div class="right-shape">
                 <svg width="448" height="448" viewBox="0 0 448 448" fill="none">
@@ -215,11 +221,11 @@
                     <path d="M360 224C360 299.111 299.111 360 224 360C148.889 360 88 299.111 88 224C88 148.889 148.889 88 224 88C299.111 88 360 148.889 360 224ZM100.433 224C100.433 292.244 155.756 347.567 224 347.567C292.244 347.567 347.567 292.244 347.567 224C347.567 155.756 292.244 100.433 224 100.433C155.756 100.433 100.433 155.756 100.433 224Z" fill="#F1E2CC" />
                 </svg>
             </div>
-            <div class="right-image">
-                <img src="{{ asset('frontend/assets/images/upcomming-right.png') }}" alt="">
+            <div class="right-image toy-sale-art">
+                <svg viewBox="0 0 180 180" aria-hidden="true"><rect x="36" y="37" width="108" height="108" rx="18" fill="#6c82e8"/><rect x="58" y="59" width="64" height="64" rx="12" fill="#fff1bd"/><path d="M90 67v48m-24-24h48" stroke="#f26f5c" stroke-width="12" stroke-linecap="round"/></svg>
             </div>
             <div class="section-title-text">
-                <h2>New Year Sale</h2>
+            <h2>New Year Sale</h2>
             </div>
             <div class="row justify-content-center">
                 <div class="col-lg-6">
@@ -269,8 +275,11 @@
                         <div class="product-item d-flex flex-column flex-lg-row">
 
                             <div class="image deals-of-the-day w-100">
-                                <img src="{{ asset($product->thumbnail) }}"
-                                    alt="{{ $product->name }}">
+                                @if($product->media && \Illuminate\Support\Facades\Storage::exists($product->media->src))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($product->media->src) }}" alt="{{ $product->name }}">
+                                @else
+                                <x-toy-placeholder :category="$product->details?->category?->slug ?? ''" :label="$product->name" />
+                                @endif
                             </div>
 
                             <div class="text w-100 p-2 p-md-4">
@@ -359,7 +368,11 @@
                     <div class="product-card">
                         <div class="card-image">
                             <div class="image overflow-hidden">
-                                <img src="{{ $product?->thumbnail }}" alt="{{$product?->name}}" class="w-100 h-100" style="object-fit: cover;">
+                                @if($product->media && \Illuminate\Support\Facades\Storage::exists($product->media->src))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($product->media->src) }}" alt="{{ $product->name }}" class="w-100 h-100" style="object-fit: cover;">
+                                @else
+                                <x-toy-placeholder :category="$product->details?->category?->slug ?? ''" :label="$product->name" />
+                                @endif
                             </div>
                         </div>
 
@@ -399,7 +412,11 @@
                     <div class="product-card">
                         <div class="card-image">
                             <div class="image overflow-hidden">
-                                <img src="{{ $product?->thumbnail }}" alt="{{$product?->name}}" class="w-100 h-100" style="object-fit: cover;">
+                                @if($product->media && \Illuminate\Support\Facades\Storage::exists($product->media->src))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($product->media->src) }}" alt="{{ $product->name }}" class="w-100 h-100" style="object-fit: cover;">
+                                @else
+                                <x-toy-placeholder :category="$product->details?->category?->slug ?? ''" :label="$product->name" />
+                                @endif
                             </div>
                         </div>
 
@@ -439,7 +456,11 @@
                     <div class="product-card">
                         <div class="card-image">
                             <div class="image overflow-hidden">
-                                <img src="{{ $product?->thumbnail }}" alt="{{$product?->name}}" class="w-100 h-100" style="object-fit: cover;">
+                                @if($product->media && \Illuminate\Support\Facades\Storage::exists($product->media->src))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($product->media->src) }}" alt="{{ $product->name }}" class="w-100 h-100" style="object-fit: cover;">
+                                @else
+                                <x-toy-placeholder :category="$product->details?->category?->slug ?? ''" :label="$product->name" />
+                                @endif
                             </div>
                         </div>
 
@@ -481,6 +502,14 @@
     <div class="container">
         <div class="cta-wrap">
             <div class="row">
+                <div class="col-lg-6 col-md-4 d-none d-md-flex align-items-center justify-content-center">
+                    <svg class="newsletter-toy-art" viewBox="0 0 220 180" aria-hidden="true">
+                        <rect x="34" y="80" width="142" height="74" rx="18" fill="#f26f5c"/>
+                        <path d="m57 80 26-38h49l28 38z" fill="#65c6a9"/>
+                        <circle cx="72" cy="153" r="20" fill="#20384d"/><circle cx="144" cy="153" r="20" fill="#20384d"/>
+                        <rect x="16" y="23" width="36" height="36" rx="8" fill="#f7ad38"/><rect x="166" y="28" width="34" height="34" rx="8" fill="#6c82e8"/>
+                    </svg>
+                </div>
                 <div class="col-lg-6 col-md-8 col-12">
                     <div class="cta-content">
                         <h2>Subscribe Our Newsletter & <br>

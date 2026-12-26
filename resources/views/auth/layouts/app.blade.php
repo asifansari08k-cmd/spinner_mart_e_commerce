@@ -19,6 +19,7 @@
     <link href="{{ asset('frontend/assets/css/themify-icons.css') }}" rel="stylesheet">
     <link href="{{ asset('frontend/assets/css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('frontend/assets/sass/style.css') }}" rel="stylesheet">
+    <link href="{{ asset('frontend/assets/css/ashrittoys.css') }}" rel="stylesheet">
 
     @stack('style')
 </head>
@@ -31,11 +32,10 @@
         <div class="preloader">
             <div class="vertical-centered-box">
                 <div class="content">
-                    <div class="loader-circle"></div>
-                    <div class="loader-line-mask">
-                        <div class="loader-line"></div>
+                    <div class="ashrittoys-loader" role="status" aria-label="Loading Ashrittoys">
+                        <span></span>
+                        <strong>Ashrittoys</strong>
                     </div>
-                    <img src="{{ asset('frontend/assets/images/preloader.png') }}" alt="Loading...">
                 </div>
             </div>
         </div>

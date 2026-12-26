@@ -1,0 +1,255 @@
+.toy-hero-link {
+    display: block;
+    width: 100%;
+}
+
+.toy-hero-link img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 12 / 5;
+    object-fit: cover;
+    border-radius: 18px;
+}
+
+.wpo-hero-slider .hero-slider-item {
+    display: block !important;
+    height: auto !important;
+    padding: 0 12px;
+    border: 0;
+}
+
+.featured-item .images {
+    overflow: hidden;
+    border-radius: 50%;
+    background: #fff5db;
+}
+
+.toy-placeholder {
+    display: flex;
+    width: 100%;
+    min-height: 180px;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #fff4d6, #e5f8f3);
+    color: #26384b;
+    text-align: center;
+    padding: 12px;
+}
+
+.toy-placeholder svg {
+    display: block;
+    width: min(80%, 180px);
+    max-height: 130px;
+}
+
+.toy-placeholder span {
+    max-width: 100%;
+    color: #26384b;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.featured-item .images .toy-placeholder {
+    min-height: 150px;
+    border-radius: 50%;
+    background: #fff2d4;
+}
+
+.featured-item .images .toy-placeholder svg {
+    width: 64%;
+    max-height: 100px;
+}
+
+.featured-item .images .toy-placeholder span {
+    display: none;
+}
+
+.product-item .image,
+.product-card .card-image .image {
+    background: #fff4d6;
+}
+
+.product-item .image > .toy-placeholder,
+.product-card .card-image .toy-placeholder {
+    min-height: 100%;
+    height: 100%;
+    border-radius: 0;
+}
+
+.product-single-img .item .toy-placeholder {
+    min-height: 360px;
+}
+
+.brand-item {
+    border-color: #e8edf0 !important;
+    box-shadow: 0 5px 18px rgba(31, 52, 72, .05);
+}
+
+.brand-wordmark {
+    display: inline-flex;
+    min-height: 56px;
+    align-items: center;
+    justify-content: center;
+    color: #173047;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+.brand-item:hover .brand-wordmark {
+    color: #e56848;
+}
+
+.offer-wrap {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(120deg, #fff1c8, #ffd8b7) !important;
+}
+
+.banner-two-wrap {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(120deg, #dcf4ea, #dce5ff) !important;
+}
+
+.offer-wrap .content,
+.banner-two-wrap .text {
+    position: relative;
+    z-index: 1;
+}
+
+.offer-toy-art {
+    position: absolute;
+    right: 6%;
+    bottom: 8%;
+    width: min(38%, 210px);
+    height: auto;
+    opacity: .95;
+}
+
+.banner-two-wrap .offer-toy-art {
+    right: 4%;
+    bottom: 4%;
+    width: min(34%, 180px);
+}
+
+.themart-upcoming-offer-section .upcoming-offer {
+    overflow: hidden;
+    background: linear-gradient(125deg, #fff7df, #d9f2e7);
+}
+
+.themart-upcoming-offer-section .section-title-text h2 {
+    color: #173047 !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .8);
+}
+
+.themart-upcoming-offer-section .toy-sale-art svg {
+    width: 100%;
+    height: auto;
+}
+
+.themart-upcoming-offer-section .toy-sale-art {
+    z-index: 1;
+}
+
+.themart-cta-section .cta-wrap {
+    background: linear-gradient(115deg, #246b72, #243b63) !important;
+    border-radius: 24px;
+    overflow: hidden;
+}
+
+.themart-cta-section .cta-content h2 {
+    color: #fff !important;
+}
+
+.newsletter-toy-art {
+    display: block;
+    width: min(78%, 240px);
+    height: auto;
+}
+
+.wpo-newsletter-popup-area-section .img-holder {
+    display: flex;
+    min-height: 300px;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #fff0be, #ccefe4);
+}
+
+.wpo-newsletter-popup-area-section .img-holder svg {
+    width: 80%;
+    max-height: 230px;
+}
+
+.ashrittoys-loader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #173047;
+    font: 700 18px/1.2 Arial, sans-serif;
+}
+
+.ashrittoys-loader span {
+    width: 34px;
+    height: 34px;
+    border: 4px solid #dce9ef;
+    border-top-color: #f29c38;
+    border-right-color: #f26f5c;
+    border-radius: 50%;
+    animation: ashrittoys-spin .8s linear infinite;
+}
+
+@keyframes ashrittoys-spin {
+    to { transform: rotate(360deg); }
+}
+
+.wpo-site-footer .about-widget .logo .footer-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.wpo-site-footer .about-widget .logo .footer-brand-mark img {
+    display: block;
+    max-width: 180px;
+    max-height: 56px;
+    object-fit: contain;
+}
+
+@media (max-width: 767px) {
+    .wpo-hero-slider .hero-slider-item {
+        padding: 0 4px;
+    }
+
+    .offer-toy-art {
+        right: 2%;
+        width: 32%;
+        opacity: .45;
+    }
+
+    .banner-two-wrap .offer-toy-art {
+        opacity: .55;
+    }
+
+    .themart-upcoming-offer-section .toy-sale-art {
+        opacity: .35;
+    }
+
+    .themart-cta-section .cta-wrap {
+        background: linear-gradient(145deg, #246b72, #243b63) !important;
+    }
+
+    .wpo-newsletter-popup-area-section .img-holder {
+        display: none;
+    }
+}

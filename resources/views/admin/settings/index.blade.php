@@ -169,12 +169,12 @@
                                 <div class="mb-3">
                                     <label class="form-label">Currency Code</label>
                                     <input type="hidden" name="group[currency_code]" value="currency">
-                                    <input type="text" name="currency_code" class="form-control" value="{{ get_setting('currency_code') }}" placeholder="BDT">
+                                    <input type="text" name="currency_code" class="form-control" value="{{ get_setting('currency_code') }}" placeholder="INR">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Currency Symbol</label>
                                     <input type="hidden" name="group[currency_symbol]" value="currency">
-                                    <input type="text" name="currency_symbol" class="form-control" value="{{ get_setting('currency_symbol') }}" placeholder="৳">
+                                    <input type="text" name="currency_symbol" class="form-control" value="{{ get_setting('currency_symbol') }}" placeholder="₹">
                                 </div>
                             </div>
 
@@ -392,9 +392,9 @@
                                     <input type="text" name="instagram_url" class="form-control" value="{{ get_setting('instagram_url') }}">
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">Tiktok URL</label>
-                                    <input type="hidden" name="group[tiktok_url]" value="social_media">
-                                    <input type="text" name="tiktok_url" class="form-control" value="{{ get_setting('tiktok_url') }}">
+                                    <label class="form-label">WhatsApp URL</label>
+                                    <input type="hidden" name="group[whatsapp_url]" value="social_media">
+                                    <input type="text" name="whatsapp_url" class="form-control" value="{{ get_setting('whatsapp_url') }}" placeholder="https://wa.me/919876500000">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">YouTube URL</label>

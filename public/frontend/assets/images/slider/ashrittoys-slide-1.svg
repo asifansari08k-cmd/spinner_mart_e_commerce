@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 600" role="img" aria-labelledby="title">
+  <title id="title">Ashrittoys: Play big, dream big</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fff1bd"/><stop offset="1" stop-color="#ffd5a3"/></linearGradient>
+    <linearGradient id="car" x2="0" y2="1"><stop stop-color="#ff745c"/><stop offset="1" stop-color="#df274f"/></linearGradient>
+  </defs>
+  <rect width="1440" height="600" rx="28" fill="url(#bg)"/>
+  <circle cx="1220" cy="85" r="44" fill="#fff" opacity=".55"/><circle cx="1120" cy="500" r="76" fill="#fff" opacity=".38"/>
+  <g fill="#ffbc42"><path d="m1060 157 14 29 32 5-23 22 6 31-29-15-29 15 6-31-23-22 32-5z"/><path d="m1320 360 10 21 24 4-17 16 4 24-21-11-21 11 4-24-17-16 24-4z"/></g>
+  <text x="112" y="206" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="5" fill="#df5a32">A WORLD OF WONDER</text>
+  <text x="108" y="292" font-family="Arial,sans-serif" font-size="66" font-weight="800" fill="#173047">PLAY BIG.</text>
+  <text x="108" y="370" font-family="Arial,sans-serif" font-size="66" font-weight="800" fill="#173047">DREAM BIG.</text>
+  <text x="112" y="424" font-family="Arial,sans-serif" font-size="24" fill="#425466">Discover toys made for little imaginations.</text>
+  <g transform="translate(800 210)">
+    <rect x="30" y="72" width="344" height="186" rx="35" fill="url(#car)"/>
+    <path d="m92 76 58-77h122l62 77z" fill="#ffe7a2"/>
+    <path d="M164 9h98v61h-145z" fill="#a8e8ee"/><path d="M274 9h-12v61h62z" fill="#a8e8ee"/>
+    <rect x="52" y="116" width="36" height="17" rx="8" fill="#fff19b"/><rect x="316" y="116" width="36" height="17" rx="8" fill="#fff19b"/>
+    <circle cx="104" cy="258" r="43" fill="#26384b"/><circle cx="104" cy="258" r="18" fill="#d9e3e8"/>
+    <circle cx="300" cy="258" r="43" fill="#26384b"/><circle cx="300" cy="258" r="18" fill="#d9e3e8"/>
+    <path d="M15 308h385" stroke="#173047" stroke-width="10" stroke-linecap="round" opacity=".18"/>
+  </g>
+  <g transform="translate(1150 160) rotate(8)"><rect width="92" height="92" rx="16" fill="#73c7b6"/><circle cx="46" cy="46" r="17" fill="#fff1bd"/><rect x="70" y="70" width="92" height="92" rx="16" fill="#6c82e8"/><circle cx="116" cy="116" r="17" fill="#ffe17a"/></g>
+</svg>
