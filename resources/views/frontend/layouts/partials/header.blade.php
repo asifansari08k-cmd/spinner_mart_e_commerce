@@ -175,7 +175,7 @@
                                                         @php
                                                         $attrs = [];
                                                         if ($item->variant->color?->name) $attrs[] = 'Color: ' . $item->variant->color->name;
-                                                        if ($item->variant->size?->name) $attrs[] = 'Size: ' . $item->variant->size->name;
+                                                        if ($item->variant->size?->name) $attrs[] = 'Age Group: ' . $item->variant->size->name;
                                                         @endphp
 
                                                         {{ implode(' | ', $attrs) }}

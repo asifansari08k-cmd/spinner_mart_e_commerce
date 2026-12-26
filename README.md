@@ -118,13 +118,15 @@ If you have seeded the database, you can log in using the following default acco
 
 **Admin**
 * **Email:** `admin@gmail.com`
+* **Mobile:** `9999999999`
 * **Password:** `password`
 
 **Customer**
 * **Email:** `user@gmail.com`
+* **Mobile:** `9876543210`
 * **Password:** `password`
 
-*Note: These credentials are for local development and demonstration purposes only. Do not use them in a real production environment.*
+*Note: Sign in with the mobile number and password. Admins can also use the email address. These credentials are for local development and demonstration purposes only; do not use them in production.*
 
 ## Running Locally
 
@@ -163,6 +165,8 @@ The project uses Laravel's built-in authentication system. It uses `spatie/larav
 The application currently defines two primary roles:
 * `admin`: Has access to the backend admin panel to manage the store.
 * `user`: The default role for registered customers to manage their profile and orders.
+
+Customers register and sign in with a unique 10-digit mobile number and password. Email is optional; email-based sign-in remains available for admin accounts.
 
 ## Business Rules
 

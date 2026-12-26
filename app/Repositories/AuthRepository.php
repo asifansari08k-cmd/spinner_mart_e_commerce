@@ -23,7 +23,8 @@ class AuthRepository extends Repository
     {
         return  self::create([
             'name' => $request->name,
-            'email' => $request->email,
+            'email' => $request->input('email') ?: null,
+            'phone' => $request->phone,
             'password' => Hash::make($request->password),
         ]);
     }

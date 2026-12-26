@@ -17,12 +17,14 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Admin',
                 'email' => 'admin@gmail.com',
+                'phone' => '9999999999',
                 'password' => Hash::make('password'),
                 'role' => 'admin',
             ],
             [
                 'name' => 'User',
                 'email' => 'user@gmail.com',
+                'phone' => '9876543210',
                 'password' => Hash::make('password'),
                 'role' => 'user',
             ]
@@ -32,6 +34,7 @@ class UserSeeder extends Seeder
             $user = User::updateOrCreate(['email' => $userData['email']], [
                 'name' => $userData['name'],
                 'email' => $userData['email'],
+                'phone' => $userData['phone'],
                 'password' => $userData['password'],
             ]);
 

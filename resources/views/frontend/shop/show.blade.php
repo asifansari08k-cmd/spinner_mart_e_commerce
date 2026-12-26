@@ -101,11 +101,11 @@
                         </div>
                         @endif
 
-                        {{-- Size Selection --}}
+                        {{-- Age Group Selection --}}
                         @if($product->variants->whereNotNull('size_id')->count())
                         <div class="product-filter-item color filter-size">
                             <div class="color-name">
-                                <span>Sizes:</span>
+                                <span>Age Group:</span>
                                 <ul>
                                     @foreach($product->variants->unique('size_id')->filter(fn($v) => $v->size_id) as $variant)
                                     <li>

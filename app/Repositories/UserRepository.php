@@ -24,7 +24,7 @@ class UserRepository extends Repository
     {
         $user->update([
             'name' => $request->name,
-            'email' => $request->email,
+            'email' => $request->input('email') ?: null,
             "media_id" =>  $media?->id ?? null,
         ]);
 

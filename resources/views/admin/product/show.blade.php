@@ -160,7 +160,7 @@
                     <td>{{ $stock->created_at->format('d/m/y h:i A') }}</td>
                     <td>
                       @if ($stock->variant->size || $stock->variant->color)
-                        {{ $stock->variant->size ? 'Size: ' . $stock->variant->size->name : '' }}
+                        {{ $stock->variant->size ? 'Age Group: ' . $stock->variant->size->name : '' }}
                         {{ $stock->variant->size && $stock->variant->color ? ',' : '' }}
                         {{ $stock->variant->color ? 'Color: ' . $stock->variant->color->name : '' }}
                       @else
@@ -217,7 +217,7 @@
                   <td>{{ $variant?->sku_code }}</td>
                   <td>
                     <strong class="fw-bold bg-light">
-                      {{ $variant?->size ? 'Size: ' . $variant?->size?->name : '' }}
+                      {{ $variant?->size ? 'Age Group: ' . $variant?->size?->name : '' }}
                       {{ $variant?->size && $variant?->color ? ',' : '' }}
                       {{ $variant?->color ? 'Colour: ' . $variant?->color?->name : '' }}
                     </strong>
@@ -314,7 +314,7 @@
                 <tr>
                   <th>SKU</th>
                   <th>Color</th>
-                  <th>Size</th>
+                  <th>Age Group</th>
                   <th>Buying Price</th>
                   <th>Selling Price</th>
                   <th>Discount Price</th>
@@ -368,7 +368,7 @@
           </td>
           <td>
             <x-select name="variants[__INDEX__][size_id]" class="sizeSelect -mb-1rem">
-              <option value="">Select Size</option>
+              <option value="">Select Age Group</option>
               @foreach ($sizes as $size)
                 <option value="{{ $size->id }}">{{ $size->name }}</option>
               @endforeach
@@ -412,7 +412,7 @@
 
             <x-input type="hidden" id="variant_id" name="variant_id" />
 
-            <x-select label="Size" name="edit_size" id="edit_size">
+            <x-select label="Age Group" name="edit_size" id="edit_size">
 
               @foreach ($sizes as $size)
                 <option value="{{ $size->id }}">{{ $size->name }}</option>
@@ -481,7 +481,7 @@
                     @if ($variant->size || $variant->color)
                       <tr>
                         <td class="border-top-0 font-weight-bold pb-0 pt-2">
-                          {{ $variant->size ? 'Size: ' . $variant->size->name : '' }}
+                          {{ $variant->size ? 'Age Group: ' . $variant->size->name : '' }}
                           {{ $variant->size && $variant->color ? ',' : '' }}
                           {{ $variant->color ? 'Color: ' . $variant->color->name : '' }}
                         </td>

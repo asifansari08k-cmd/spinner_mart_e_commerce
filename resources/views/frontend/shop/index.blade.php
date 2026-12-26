@@ -147,10 +147,10 @@
                                 </div>
                             </div>
 
-                            <!-- Size -->
+                            <!-- Age Group -->
                             <div class="filter-item">
                                 <div class="shop-filter-item">
-                                    <h2>Size</h2>
+                                    <h2>Age Group</h2>
                                     <ul style="max-height: 300px; overflow-y: auto;">
                                         @foreach($sizes as $size)
                                         <div class="form-check position-relative mt-3">

@@ -19,11 +19,16 @@ class AuthController extends Controller
     public function loginPost(Request $request)
     {
         $request->validate([
-            'email'    => 'required|email:rfc,dns',
+            'phone'    => 'required|string|max:255',
             'password' => 'required|string|min:6',
         ]);
 
-        $credentials = $request->only('email', 'password');
+        $loginValue = $request->input('phone');
+        $loginField = str_contains($loginValue, '@') ? 'email' : 'phone';
+        $credentials = [
+            $loginField => $loginValue,
+            'password' => $request->input('password'),
+        ];
         $remember = $request->filled('remember');
 
         // Attempt login
@@ -47,13 +52,13 @@ class AuthController extends Controller
             Auth::logout();
 
             return back()->withErrors([
-                'email' => 'Unauthorized access'
-            ])->onlyInput('email');
+                'phone' => 'Unauthorized access'
+            ])->onlyInput('phone');
         }
 
         return back()->withErrors([
-            'email' => 'Invalid credentials. Please check your email or password.'
-        ])->onlyInput('email');
+            'phone' => 'Invalid credentials. Please check your mobile number or password.'
+        ])->onlyInput('phone');
     }
 
     public function register()

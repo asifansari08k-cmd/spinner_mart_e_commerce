@@ -32,9 +32,9 @@
                         </div>
                         <div class="row">
                             <div class="col-lg-12 col-md-12 col-12">
-                                <label for="email">Email</label>
-                                <input type="text" id="email" name="email" placeholder="demo@gmail.com" value="{{ old('email') }}">
-                                @error('email') <small class="text-danger mb-md-3 mb-2 d-block">{{ $message }}</small> @enderror
+                                <label for="phone">Mobile / WhatsApp Number</label>
+                                <input type="text" id="phone" name="phone" placeholder="9876543210 or admin@gmail.com" value="{{ old('phone') }}" required>
+                                @error('phone') <small class="text-danger mb-md-3 mb-2 d-block">{{ $message }}</small> @enderror
                             </div>
                             <div class="col-lg-12 col-md-12 col-12">
                                 <div class="form-group">
@@ -62,13 +62,6 @@
                                 <button type="submit" class="wpo-accountBtn">Login</button>
                             </div>
                         </div>
-                        <h4 class="or"><span>OR</span></h4>
-                        <ul class="wpo-socialLoginBtn">
-                            <li><button class="bg-danger" tabindex="0" type="button"><span><i class="ti-google"></i></span></button></li>
-                            <li>
-                                <button class="bg-secondary" tabindex="0" type="button"><span><i class="ti-github"></i></span></button>
-                            </li>
-                        </ul>
                         <p class="subText">Don't have an account? <a href="{{ route('register') }}">Create free
                                 account</a></p>
                     </div>

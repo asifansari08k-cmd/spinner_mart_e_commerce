@@ -2,18 +2,18 @@
 
 @section('content')
   <div class="row">
-    {{-- All Sizes --}}
+    {{-- All Age Groups --}}
      <div class="col-lg-7 order-2 order-lg-0 mt-4 mt-lg-0">
       <div class="card">
         <div class="card-header">
-          <h5>All Sizes</h5>
+          <h5>All Age Groups</h5>
         </div>
         <div class="card-footer table-responsive">
           <table class="data-table table-hover table">
             <thead>
               <tr>
                 <th>SL</th>
-                <th>Size Name</th>
+                <th>Age Group Name</th>
                 <th class="text-center">Action</th>
               </tr>
             </thead>
@@ -36,7 +36,7 @@
                 </tr>
               @empty
                 <tr class="text-center">
-                  <td colspan="4">No Size Found</td>
+                  <td colspan="4">No Age Groups Found</td>
                 </tr>
               @endforelse
             </tbody>
@@ -45,19 +45,19 @@
       </div>
     </div>
 
-    {{-- Add new Size --}}
+    {{-- Add new Age Group --}}
     <div class="col-lg-5">
       <div class="card">
         <div class="card-header">
-          <h5 class="card-title">Add New Size</h5>
+          <h5 class="card-title">Add New Age Group</h5>
         </div>
         <div class="card-footer">
           <form action="{{ route('size.store') }}" method="post" enctype="multipart/form-data">
             @csrf
 
             <div class="mb-4">
-              <label for="size-name" class="form-label">Size Name</label>
-              <input type="text" name="name" id="size-name" class="form-control" placeholder="Size Name">
+              <label for="size-name" class="form-label">Age Group Name</label>
+              <input type="text" name="name" id="size-name" class="form-control" placeholder="Age Group Name">
               @error('name')
                 <span class="text-danger">{{ $message }}</span>
               @enderror
@@ -70,13 +70,13 @@
     </div>
   </div>
 
-  {{-- Edit Size Modal --}}
+  {{-- Edit Age Group Modal --}}
   <div class="modal fade" id="sizeEditModal" tabindex="-1" role="dialog" aria-labelledby="sizeEditModalLabel"
     aria-hidden="true">
     <div class="modal-dialog" role="document">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="sizeEditModalLabel">Edit Size</h5>
+          <h5 class="modal-title" id="sizeEditModalLabel">Edit Age Group</h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
@@ -87,12 +87,12 @@
             @method('PUT')
 
             <div class="form-group">
-              <label for="edit-size-name" class="col-form-label">Size Name</label>
+              <label for="edit-size-name" class="col-form-label">Age Group Name</label>
               <input type="text" class="form-control" id="edit-size-name" name="name">
             </div>
             <div class="d-flex justify-content-end my-4">
               <button type="button" class="btn btn-secondary mr-2" data-dismiss="modal">Close</button>
-              <button type="submit" class="btn btn-primary">Update Size</button>
+              <button type="submit" class="btn btn-primary">Update Age Group</button>
             </div>
           </form>
         </div>

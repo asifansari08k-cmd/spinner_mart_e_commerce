@@ -23,7 +23,8 @@ class AuthRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'email' => 'required|email:rfc,dns|unique:users,email',
+            'phone' => ['required', 'digits:10', 'regex:/^[6-9][0-9]{9}$/', 'unique:users,phone'],
+            'email' => 'nullable|email:rfc,dns|unique:users,email',
             'password' => 'required|string|min:6|confirmed',
         ];
     }

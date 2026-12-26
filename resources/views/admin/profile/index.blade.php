@@ -32,7 +32,7 @@
                     </div>
 
                     <x-input name="name" label="Full Name" placeholder="Full Name" :value="old('name', $user->name)" required />
-                    <x-input type="email" name="email" label="Email Address" placeholder="Email Address" :value="old('email', $user->email)" required />
+                    <x-input type="email" name="email" label="Email Address (Optional)" placeholder="Email Address" :value="old('email', $user->email)" />
 
                     <button type="submit" class="btn btn-primary">Save Changes</button>
                 </form>
