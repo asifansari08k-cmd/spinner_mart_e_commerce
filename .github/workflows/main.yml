@@ -50,11 +50,12 @@ jobs:
             npm run build
           fi
 
-      - name: Replace Logo with Ashrittoys
+      - name: Replace Logo & Toy Slider Banners
         run: |
-          mkdir -p public/frontend/assets/images
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/f644efdj86umwx7c5gfl" -o /tmp/ashrittoys-logo.jpg
+          mkdir -p public/frontend/assets/images/slider
 
+          # 1. Ashrittoys Logo
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/f644efdj86umwx7c5gfl" -o /tmp/ashrittoys-logo.jpg
           if command -v convert >/dev/null 2>&1; then
             convert /tmp/ashrittoys-logo.jpg -fuzz 5% -trim +repage /tmp/ashrittoys-logo.png || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
           elif command -v ffmpeg >/dev/null 2>&1; then
@@ -62,9 +63,13 @@ jobs:
           else
             cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
           fi
-
           cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo.png
           cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo-2.png
+
+          # 2. Homepage Toy Slider Banners
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/p6bk8vb3dhlxlm5qfgqo" -o public/frontend/assets/images/slider/slide-1.jpg
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/b8oytcgpfp8sezhbkcwe" -o public/frontend/assets/images/slider/slide-2.jpg
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/hkpsgh0ikgqqxktm6pe6" -o public/frontend/assets/images/slider/slide-3.jpg
 
       - name: Configure .env, Migrate & Seed
         run: |
@@ -84,12 +89,19 @@ jobs:
           php artisan storage:link || true
           php artisan migrate:fresh --seed --force
 
-      - name: Install Cloudflared & Start Quick Tunnel
+      - name: Start Tunnel & Laravel Server
+        env:
+          DURATION: ${{ inputs.duration }}
         run: |
           curl -L -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
 
+          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/laravel.log 2>&1 &
+          SERVER_PID=$!
+          sleep 3
+
           cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000 > /tmp/cloudflared.log 2>&1 &
+          TUNNEL_PID=$!
 
           TUNNEL_URL=""
           for i in $(seq 1 30); do
@@ -109,23 +121,22 @@ jobs:
           sed -i '/^#\? *APP_URL=/d;/^#\? *ASSET_URL=/d' .env
           echo "APP_URL=$TUNNEL_URL" >> .env
           echo "ASSET_URL=$TUNNEL_URL" >> .env
-          echo "TUNNEL_URL=$TUNNEL_URL" >> "$GITHUB_ENV"
           php artisan config:clear
+
+          sleep 12
+
+          echo "=========================================="
+          echo "LIVE URL: $TUNNEL_URL"
+          echo "ADMIN LOGIN: $TUNNEL_URL/login"
+          echo "=========================================="
 
           {
             echo "## Ashrittoys Live Preview"
             echo "- **Storefront:** $TUNNEL_URL"
             echo "- **Admin Login:** $TUNNEL_URL/login"
-            echo "- **Admin Creds:** \`admin@gmail.com\` / \`password\`"
-            echo "- **User Creds:** \`user@gmail.com\` / \`password\`"
+            echo "- **Admin Creds:** \`9999999999\` (ya \`admin@gmail.com\`) / \`password\`"
+            echo "- **User Creds:** \`9876543210\` / \`password\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Start Laravel Server
-        env:
-          DURATION: ${{ inputs.duration }}
-        run: |
-          echo "=========================================="
-          echo "LIVE URL: $TUNNEL_URL"
-          echo "ADMIN LOGIN: $TUNNEL_URL/login"
-          echo "=========================================="
-          timeout "${DURATION}m" php artisan serve --host=127.0.0.1 --port=8000 || true
+          sleep "$((DURATION * 60))" || true
+          kill $SERVER_PID $TUNNEL_PID 2>/dev/null || true
