@@ -50,27 +50,26 @@ jobs:
             npm run build
           fi
 
-      - name: Optional External Logo & Banners (Safe Mode)
+      - name: Replace Logo & Toy Slider Banners
         run: |
           mkdir -p public/frontend/assets/images/slider
 
-          # Agar link valid ho tabhi replace karega, expire hone par crash nahi hoga
-          if curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/f644efdj86umwx7c5gfl" -o /tmp/ashrittoys-logo.jpg; then
-            if command -v convert >/dev/null 2>&1; then
-              convert /tmp/ashrittoys-logo.jpg -fuzz 5% -trim +repage /tmp/ashrittoys-logo.png || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
-            else
-              cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
-            fi
-            cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo.png
-            cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo-2.png
-            echo "Logo updated from URL"
+          # 1. Ashrittoys Logo
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/f644efdj86umwx7c5gfl" -o /tmp/ashrittoys-logo.jpg
+          if command -v convert >/dev/null 2>&1; then
+            convert /tmp/ashrittoys-logo.jpg -fuzz 5% -trim +repage /tmp/ashrittoys-logo.png || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
+          elif command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -y -i /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png >/dev/null 2>&1 || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
           else
-            echo "Logo URL expired (404) — repo wali logo.png use ho rahi hai"
+            cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
           fi
+          cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo.png
+          cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo-2.png
 
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/p6bk8vb3dhlxlm5qfgqo" -o public/frontend/assets/images/slider/slide-1.jpg || echo "Slide 1 URL expired — repo image used"
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/b8oytcgpfp8sezhbkcwe" -o public/frontend/assets/images/slider/slide-2.jpg || echo "Slide 2 URL expired — repo image used"
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/hkpsgh0ikgqqxktm6pe6" -o public/frontend/assets/images/slider/slide-3.jpg || echo "Slide 3 URL expired — repo image used"
+          # 2. Homepage Toy Slider Banners
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/p6bk8vb3dhlxlm5qfgqo" -o public/frontend/assets/images/slider/slide-1.jpg
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/b8oytcgpfp8sezhbkcwe" -o public/frontend/assets/images/slider/slide-2.jpg
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/hkpsgh0ikgqqxktm6pe6" -o public/frontend/assets/images/slider/slide-3.jpg
 
       - name: Configure .env, Migrate & Seed
         run: |
