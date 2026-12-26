@@ -41,7 +41,6 @@
     cardMap.forEach(function (badges) {
       if (!badges.length) return;
 
-      // Keep only 1 clean badge per card (prefer BEST SELLER / SALE, else first)
       var chosen = badges[0];
       for (var j = 0; j < badges.length; j++) {
         var t = normText(badges[j]);
@@ -74,13 +73,11 @@
   function disableMobileSingleTouchZoom() {
     if (!isTouchDevice()) return;
 
-    // Enable native 2-finger pinch-to-zoom
     var vp = document.querySelector('meta[name="viewport"]');
     if (vp) {
       vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
     }
 
-    // Disable jQuery zoom plugins on touch devices
     var jq = window.jQuery || window.$;
     if (jq && jq.fn) {
       ['zoom', 'elevateZoom', 'ezPlus', 'imagezoomsl', 'xzoom', 'easyZoom'].forEach(function (fnName) {
@@ -93,13 +90,11 @@
       });
     }
 
-    // Remove injected zoom overlays
     var overlaySelector = '.zoomContainer, .zoomLens, .zoomWindowContainer, .zoomWindow, .zoomImg, .xzoom-lens, .xzoom-preview, .drift-zoom-pane, .img-zoom-lens, .img-zoom-result, .easyzoom-flyout';
     document.querySelectorAll(overlaySelector).forEach(function (n) {
       n.remove();
     });
 
-    // Strip zoom attributes & reset inline scale transforms
     document.querySelectorAll('[data-zoom-image], [data-zoom], .zoom, [class*="zoom"], [class*="product"] img').forEach(function (el) {
       el.removeAttribute('data-zoom-image');
       el.removeAttribute('data-zoom');

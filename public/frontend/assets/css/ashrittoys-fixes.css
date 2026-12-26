@@ -1,6 +1,5 @@
 /* Ashrittoys UI & Mobile Fixes */
 
-/* 1. Clean Product Card Badges: max 1 sleek subtle pill badge */
 .ashrittoys-hide-badge {
   display: none !important;
 }
@@ -18,7 +17,6 @@
   max-width: fit-content !important;
 }
 
-/* 2. Touch Devices: Disable single-finger auto-zoom, allow native 2-finger pinch-to-zoom */
 @media (hover: none), (pointer: coarse) {
   .zoomContainer,
   .zoomLens,
