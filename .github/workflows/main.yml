@@ -1,4 +1,4 @@
-name: Try Spinner Mart (Cloudflare Tunnel)
+name: Try Ashrittoys (Cloudflare Tunnel)
 
 on:
   workflow_dispatch:
@@ -50,6 +50,22 @@ jobs:
             npm run build
           fi
 
+      - name: Replace Logo with Ashrittoys
+        run: |
+          mkdir -p public/frontend/assets/images
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/f644efdj86umwx7c5gfl" -o /tmp/ashrittoys-logo.jpg
+
+          if command -v convert >/dev/null 2>&1; then
+            convert /tmp/ashrittoys-logo.jpg -fuzz 5% -trim +repage /tmp/ashrittoys-logo.png || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
+          elif command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -y -i /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png >/dev/null 2>&1 || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
+          else
+            cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
+          fi
+
+          cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo.png
+          cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo-2.png
+
       - name: Configure .env, Migrate & Seed
         run: |
           cp .env.example .env
@@ -93,15 +109,11 @@ jobs:
           sed -i '/^#\? *APP_URL=/d;/^#\? *ASSET_URL=/d' .env
           echo "APP_URL=$TUNNEL_URL" >> .env
           echo "ASSET_URL=$TUNNEL_URL" >> .env
+          echo "TUNNEL_URL=$TUNNEL_URL" >> "$GITHUB_ENV"
           php artisan config:clear
 
-          echo "=========================================="
-          echo "LIVE URL: $TUNNEL_URL"
-          echo "ADMIN URL: $TUNNEL_URL/admin/dashboard"
-          echo "=========================================="
-
           {
-            echo "## Spinner Mart Live Preview"
+            echo "## Ashrittoys Live Preview"
             echo "- **Storefront:** $TUNNEL_URL"
             echo "- **Admin Login:** $TUNNEL_URL/login"
             echo "- **Admin Creds:** \`admin@gmail.com\` / \`password\`"
@@ -112,4 +124,8 @@ jobs:
         env:
           DURATION: ${{ inputs.duration }}
         run: |
+          echo "=========================================="
+          echo "LIVE URL: $TUNNEL_URL"
+          echo "ADMIN LOGIN: $TUNNEL_URL/login"
+          echo "=========================================="
           timeout "${DURATION}m" php artisan serve --host=127.0.0.1 --port=8000 || true
