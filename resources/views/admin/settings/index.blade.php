@@ -394,7 +394,7 @@
                                 <div class="mb-3">
                                     <label class="form-label">WhatsApp URL</label>
                                     <input type="hidden" name="group[whatsapp_url]" value="social_media">
-                                    <input type="text" name="whatsapp_url" class="form-control" value="{{ get_setting('whatsapp_url') }}" placeholder="https://wa.me/919876500000">
+                                    <input type="text" name="whatsapp_url" class="form-control" value="{{ get_setting('whatsapp_url') }}" placeholder="https://wa.me/916200003006">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">YouTube URL</label>

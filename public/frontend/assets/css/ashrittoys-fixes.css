@@ -1,0 +1,60 @@
+/* Ashrittoys UI & Mobile Fixes */
+
+/* 1. Clean Product Card Badges: max 1 sleek subtle pill badge */
+.ashrittoys-hide-badge {
+  display: none !important;
+}
+
+.ashrittoys-clean-badge {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.4px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+  opacity: 0.94 !important;
+  width: auto !important;
+  max-width: fit-content !important;
+}
+
+/* 2. Touch Devices: Disable single-finger auto-zoom, allow native 2-finger pinch-to-zoom */
+@media (hover: none), (pointer: coarse) {
+  .zoomContainer,
+  .zoomLens,
+  .zoomWindowContainer,
+  .zoomWindow,
+  .zoomImg,
+  .xzoom-lens,
+  .xzoom-preview,
+  .drift-zoom-pane,
+  .img-zoom-lens,
+  .img-zoom-result,
+  .easyzoom-flyout,
+  .magnifier-lens,
+  .magnifier-preview {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .zoom,
+  [class*="zoom"],
+  [class*="product"] img,
+  [class*="gallery"] img {
+    touch-action: pan-y pinch-zoom !important;
+  }
+
+  .zoom img,
+  figure.zoom img,
+  [class*="product"] [class*="zoom"] img,
+  .product-single img,
+  .product-details img,
+  .product-gallery img {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    cursor: default !important;
+  }
+}

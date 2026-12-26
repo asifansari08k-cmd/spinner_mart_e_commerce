@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="robots" content="noindex, nofollow">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="author" content="wpOceans">
     <meta name="description" content="{{ get_setting('store_tagline') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -33,6 +33,7 @@
     <link href="{{ asset('admin/assets/vendors/sweetalert2/sweetalert2.min.css') }}" rel="stylesheet">
     <link href="{{ asset('frontend/assets/sass/style.css') }}" rel="stylesheet">
     <link href="{{ asset('frontend/assets/css/ashrittoys.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('frontend/assets/css/ashrittoys-fixes.css') }}?v=2">
 </head>
 
 <body>
@@ -491,6 +492,7 @@
     </script>
 
     @stack('script')
+    <script src="{{ asset('frontend/assets/js/ashrittoys-fixes.js') }}?v=2" defer></script>
 </body>
 
 </html>

@@ -24,9 +24,9 @@ class EcommerceSeeder extends Seeder
             ['key' => 'footer_about_text', 'value' => 'Ashrittoys brings safe, creative, and exciting toys for kids of all ages. Shop RC cars, soft plushies, building blocks, STEM kits, and board games at great prices.', 'group' => 'branding'],
 
             // Contact
-            ['key' => 'phone', 'value' => '+91 98765-00000', 'group' => 'contact'],
-            ['key' => 'secondary_phone', 'value' => '+91 98765-11111', 'group' => 'contact'],
-            ['key' => 'email', 'value' => 'support@ashrittoys.com', 'group' => 'contact'],
+            ['key' => 'phone', 'value' => '+91 62000 03006', 'group' => 'contact'],
+            ['key' => 'secondary_phone', 'value' => '+91 62000 03006', 'group' => 'contact'],
+            ['key' => 'email', 'value' => 'fgashish3@gmail.com', 'group' => 'contact'],
             ['key' => 'address', 'value' => 'Main Market, India', 'group' => 'contact'],
             ['key' => 'address_map', 'value' => '', 'group' => 'contact'],
 
@@ -73,7 +73,7 @@ class EcommerceSeeder extends Seeder
             // Social Media
             ['key' => 'facebook_url', 'value' => 'https://www.facebook.com/ashrittoys', 'group' => 'social_media'],
             ['key' => 'instagram_url', 'value' => 'https://www.instagram.com/ashrittoys', 'group' => 'social_media'],
-            ['key' => 'whatsapp_url', 'value' => 'https://wa.me/919876500000', 'group' => 'social_media'],
+            ['key' => 'whatsapp_url', 'value' => 'https://wa.me/916200003006', 'group' => 'social_media'],
             ['key' => 'youtube_url', 'value' => '', 'group' => 'social_media'],
         ];
 
