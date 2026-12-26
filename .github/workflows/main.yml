@@ -1,28 +1,53 @@
-name: Ashrittoys Auto-Fix (Contact, Badges & Mobile Zoom)
+name: Try Ashrittoys (Cloudflare Tunnel)
 
 on:
   workflow_dispatch:
+    inputs:
+      duration:
+        description: "Kitne minutes tak server on rakhna hai (max 340)"
+        required: false
+        default: "60"
 
 permissions:
   contents: write
 
 jobs:
-  apply-fixes:
+  run-laravel:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: spinner_mart
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup PHP 8.3 (Syntax Check)
+      - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
+          extensions: mbstring, pdo_mysql, xml, bcmath, gd, zip, intl, curl, fileinfo
 
-      - name: Apply Ashrittoys Fixes
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Apply Ashrittoys Fixes (Contact, Badges & Mobile Zoom)
         run: |
           cat << 'PYEOF' > /tmp/apply_fixes.py
-          import os
           import re
           from pathlib import Path
 
@@ -77,18 +102,17 @@ jobs:
               if not base.exists():
                   continue
               for path in base.rglob("*"):
-                  if path.is_file() and path.suffix in {".php", ".blade.php", ".js", ".css", ".env"}:
+                  if path.is_file() and path.suffix in {".php", ".js", ".css", ".env"}:
                       process_text_file(path)
 
-          # 2. Write Dedicated CSS Fix (Clean Single Badge + Mobile Pinch-Zoom Only)
+          # 2. Dedicated CSS Fix (Clean 1 Badge + Disable Mobile Single-Touch Zoom)
           css_dir = ROOT / "public/frontend/assets/css"
           js_dir = ROOT / "public/frontend/assets/js"
           css_dir.mkdir(parents=True, exist_ok=True)
           js_dir.mkdir(parents=True, exist_ok=True)
 
-          css_content = """/* Ashrittoys UI & Mobile Fixes */
+          css_content = r"""/* Ashrittoys UI & Mobile Fixes */
 
-          /* 1. Clean Product Card Badges: max 1 sleek subtle pill badge */
           .ashrittoys-hide-badge {
             display: none !important;
           }
@@ -106,7 +130,6 @@ jobs:
             max-width: fit-content !important;
           }
 
-          /* 2. Touch Devices: Disable single-finger auto-zoom, allow native 2-finger pinch-to-zoom */
           @media (hover: none), (pointer: coarse) {
             .zoomContainer,
             .zoomLens,
@@ -148,10 +171,9 @@ jobs:
           }
           """
           (css_dir / "ashrittoys-fixes.css").write_text(css_content, encoding="utf-8")
-          print("Wrote public/frontend/assets/css/ashrittoys-fixes.css")
 
-          # 3. Write Dedicated JS Fix (Deduplicate Stacked Badges + Kill Mobile Single-Touch Zoom)
-          js_content = """(function () {
+          # 3. Dedicated JS Fix (Keep Max 1 Badge + Pinch-to-Zoom Only on Touch Devices)
+          js_content = r"""(function () {
             'use strict';
 
             var BADGE_TEXTS = [
@@ -168,7 +190,7 @@ jobs:
             ];
 
             function normText(el) {
-              return (el.textContent || '').replace(/\\s+/g, ' ').trim().toUpperCase();
+              return (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
             }
 
             function cleanProductBadges() {
@@ -194,7 +216,6 @@ jobs:
               cardMap.forEach(function (badges) {
                 if (!badges.length) return;
 
-                // Keep only 1 clean badge per card (prefer BEST SELLER / SALE, else first)
                 var chosen = badges[0];
                 for (var j = 0; j < badges.length; j++) {
                   var t = normText(badges[j]);
@@ -227,13 +248,11 @@ jobs:
             function disableMobileSingleTouchZoom() {
               if (!isTouchDevice()) return;
 
-              // Enable native 2-finger pinch-to-zoom
               var vp = document.querySelector('meta[name="viewport"]');
               if (vp) {
                 vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
               }
 
-              // Disable jQuery zoom plugins on touch devices
               var jq = window.jQuery || window.$;
               if (jq && jq.fn) {
                 ['zoom', 'elevateZoom', 'ezPlus', 'imagezoomsl', 'xzoom', 'easyZoom'].forEach(function (fnName) {
@@ -246,13 +265,11 @@ jobs:
                 });
               }
 
-              // Remove injected zoom overlays
               var overlaySelector = '.zoomContainer, .zoomLens, .zoomWindowContainer, .zoomWindow, .zoomImg, .xzoom-lens, .xzoom-preview, .drift-zoom-pane, .img-zoom-lens, .img-zoom-result, .easyzoom-flyout';
               document.querySelectorAll(overlaySelector).forEach(function (n) {
                 n.remove();
               });
 
-              // Strip zoom attributes & reset inline scale transforms
               document.querySelectorAll('[data-zoom-image], [data-zoom], .zoom, [class*="zoom"], [class*="product"] img').forEach(function (el) {
                 el.removeAttribute('data-zoom-image');
                 el.removeAttribute('data-zoom');
@@ -273,7 +290,7 @@ jobs:
                       el &&
                       el.style &&
                       el.style.transform &&
-                      /scale\\s*\\(\\s*(?!1(\\.0+)?\\s*\\))/i.test(el.style.transform) &&
+                      /scale\s*\(\s*(?!1(\.0+)?\s*\))/i.test(el.style.transform) &&
                       el.closest('main, section, [class*="product"], [class*="gallery"], [class*="zoom"]')
                     ) {
                       el.style.transform = 'none';
@@ -321,9 +338,8 @@ jobs:
           })();
           """
           (js_dir / "ashrittoys-fixes.js").write_text(js_content, encoding="utf-8")
-          print("Wrote public/frontend/assets/js/ashrittoys-fixes.js")
 
-          # 4. Inject CSS, JS & Pinch-Zoom Viewport Meta into Frontend Master Layouts
+          # 4. Inject CSS, JS & Pinch-Zoom Viewport into Frontend Master Layouts
           frontend_views = ROOT / "resources/views/frontend"
           css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=2">'
           js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=2" defer></script>'
@@ -352,7 +368,28 @@ jobs:
 
           python3 /tmp/apply_fixes.py
 
-      - name: Lint Modified PHP Files
+      - name: Optional Logo & Toy Banners (Safe Mode)
+        run: |
+          mkdir -p public/frontend/assets/images/slider
+
+          if curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/ztyftwkxjclgqguvgv6l" -o /tmp/ashrittoys-logo.jpg && [ -s /tmp/ashrittoys-logo.jpg ]; then
+            if command -v convert >/dev/null 2>&1; then
+              convert /tmp/ashrittoys-logo.jpg -fuzz 5% -trim +repage /tmp/ashrittoys-logo.png || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
+            else
+              php -r '$im = @imagecreatefromjpeg("/tmp/ashrittoys-logo.jpg"); if ($im) { imagepng($im, "/tmp/ashrittoys-logo.png"); imagedestroy($im); } else { copy("/tmp/ashrittoys-logo.jpg", "/tmp/ashrittoys-logo.png"); }'
+            fi
+            cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo.png
+            cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo-2.png
+            echo "Ashrittoys logo updated"
+          else
+            echo "Logo URL expired — using saved repo logo"
+          fi
+
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/p6bk8vb3dhlxlm5qfgqo" -o public/frontend/assets/images/slider/slide-1.jpg || echo "Slide 1 skipped"
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/b8oytcgpfp8sezhbkcwe" -o public/frontend/assets/images/slider/slide-2.jpg || echo "Slide 2 skipped"
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/hkpsgh0ikgqqxktm6pe6" -o public/frontend/assets/images/slider/slide-3.jpg || echo "Slide 3 skipped"
+
+      - name: Lint & Permanently Save Fixes to Repo
         run: |
           for f in $(git diff --name-only -- '*.php'); do
             if [ -f "$f" ]; then
@@ -360,14 +397,93 @@ jobs:
             fi
           done
 
-      - name: Commit & Push Fixes to Main
-        run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Koi naya change nahi mila."
-          else
-            git commit -m "Update contact info (+91 62000 03006, fgashish3@gmail.com), clean product badges, and fix mobile pinch-zoom"
-            git push
+          git add resources/views database/seeders config app .env.example \
+            public/frontend/assets/css/ashrittoys-fixes.css \
+            public/frontend/assets/js/ashrittoys-fixes.js \
+            public/frontend/assets/images/logo.png \
+            public/frontend/assets/images/logo-2.png \
+            public/frontend/assets/images/slider/ 2>/dev/null || true
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Apply Ashrittoys contact, clean badges, and mobile pinch-zoom fixes" && git push || echo "Auto-commit skipped"
           fi
+
+      - name: Install Composer & Frontend Assets
+        run: |
+          composer install --no-interaction --prefer-dist
+          if [ -f package.json ]; then
+            npm install
+            npm run build
+          fi
+
+      - name: Configure .env, Migrate & Seed
+        run: |
+          cp .env.example .env
+          sed -i '/^#\? *DB_/d' .env
+          cat << 'EOF' >> .env
+
+          DB_CONNECTION=mysql
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_DATABASE=spinner_mart
+          DB_USERNAME=root
+          DB_PASSWORD=password
+          EOF
+
+          php artisan key:generate --force
+          php artisan storage:link || true
+          php artisan migrate:fresh --seed --force
+
+      - name: Start Tunnel & Laravel Server
+        env:
+          DURATION: ${{ inputs.duration }}
+        run: |
+          curl -L -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
+
+          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/laravel.log 2>&1 &
+          SERVER_PID=$!
+          sleep 3
+
+          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000 > /tmp/cloudflared.log 2>&1 &
+          TUNNEL_PID=$!
+
+          TUNNEL_URL=""
+          for i in $(seq 1 30); do
+            TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n 1 || true)
+            if [ -n "$TUNNEL_URL" ]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [ -z "$TUNNEL_URL" ]; then
+            echo "Cloudflare tunnel URL nahi mila:"
+            cat /tmp/cloudflared.log
+            exit 1
+          fi
+
+          sed -i '/^#\? *APP_URL=/d;/^#\? *ASSET_URL=/d' .env
+          echo "APP_URL=$TUNNEL_URL" >> .env
+          echo "ASSET_URL=$TUNNEL_URL" >> .env
+          php artisan config:clear
+
+          sleep 12
+
+          echo "=========================================="
+          echo "LIVE URL: $TUNNEL_URL"
+          echo "ADMIN LOGIN: $TUNNEL_URL/login"
+          echo "=========================================="
+
+          {
+            echo "## Ashrittoys Live Preview"
+            echo "- **Storefront:** $TUNNEL_URL"
+            echo "- **Admin Login:** $TUNNEL_URL/login"
+            echo "- **Admin Creds:** \`9999999999\` (ya \`admin@gmail.com\`) / \`password\`"
+            echo "- **User Creds:** \`9876543210\` / \`password\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          sleep "$((DURATION * 60))" || true
+          kill $SERVER_PID $TUNNEL_PID 2>/dev/null || true
