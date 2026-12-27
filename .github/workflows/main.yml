@@ -45,16 +45,17 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Hardcore Code-Level Fixes (Currency, Auth Blade, About Us, Admin Delete & Mobile UX)
+      - name: Hardcore Code-Level Fixes (Rupee Font, Auth Blade, About Us, Admin Delete & Mobile UX)
         run: |
           cat << 'PYEOF' > /tmp/hardcore_fix.py
+          import json
           import re
           import subprocess
           from pathlib import Path
 
           ROOT = Path(".")
 
-          def backup_and_lint_php(path: Path, old_content: str, new_content: str) -> bool:
+          def save_and_lint_php(path: Path, old_content: str, new_content: str) -> bool:
               if new_content == old_content:
                   return False
               path.write_text(new_content, encoding="utf-8")
@@ -67,7 +68,7 @@ jobs:
               return True
 
           # =====================================================================
-          # 1. HARDCORE CURRENCY, CONTACT & COPYRIGHT FIX ACROSS ENTIRE CODEBASE
+          # 1. GLOBAL CONTACT, CURRENCY & COPYRIGHT CLEANUP
           # =====================================================================
           REPLACEMENTS = [
               ("https://wa.me/919876500000", "https://wa.me/916200003006"),
@@ -87,26 +88,13 @@ jobs:
               ("hello@ashrittoys.com", "fgashish3@gmail.com"),
               ("Developed & Maintained by Masud Rana Shawon.", "All rights reserved."),
               ("Developed &amp; Maintained by Masud Rana Shawon.", "All rights reserved."),
-              # Every foreign currency symbol / entity -> Indian Rupee ₹
-              ("\u20bd", "\u20b9"),  # ₽
-              ("\u20b1", "\u20b9"),  # ₱
-              ("\u09f3", "\u20b9"),  # ৳
-              ("\u20a6", "\u20b9"),  # ₦
-              ("\u20b4", "\u20b9"),  # ₴
-              ("\u20b8", "\u20b9"),  # ₸
-              ("\u20ba", "\u20b9"),  # ₺
-              ("\u20a7", "\u20b9"),  # ₧
-              ("\u20a8", "\u20b9"),  # ₨
+              ("\u20bd", "\u20b9"),
+              ("\u20b1", "\u20b9"),
+              ("\u09f3", "\u20b9"),
+              ("\u20a6", "\u20b9"),
               ("&#8381;", "₹"),
               ("&#8369;", "₹"),
               ("&#2547;", "₹"),
-              ("&#x20BD;", "₹"),
-              ("&#x20bd;", "₹"),
-              ("&#x20B1;", "₹"),
-              ("&#x20b1;", "₹"),
-              ("\\u20b1", "₹"),
-              ("\\u20bd", "₹"),
-              ("\\u09f3", "₹"),
           ]
 
           SCAN_DIRS = ["resources", "database", "config", "app", "lang", "routes"]
@@ -123,37 +111,14 @@ jobs:
                       original = path.read_text(encoding="utf-8")
                   except Exception:
                       continue
-
-                  if "Free Gift Wrapping" in original:
-                      for line in original.splitlines():
-                          if "Free Gift Wrapping" in line or "Orders Above" in line:
-                              print(f"[DIAGNOSTIC] Found topbar line in {path}: {repr(line)}")
-
                   updated = original
                   for old, new in REPLACEMENTS:
                       updated = updated.replace(old, new)
-
-                  # Force clean Rupee symbol before 999 in "Orders Above ... 999" (even if webfont breaks ₹)
-                  if path.name.endswith(".blade.php"):
-                      updated = re.sub(
-                          r"(Orders\s+Above\s+)(?:<[^>]+>)?[^<\d\sA-Za-z]*(?:</[^>]+>)?(\s*999)",
-                          r'\1<span class="ashrittoys-inr" style="font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;">&#8377;</span>\2',
-                          updated,
-                          flags=re.IGNORECASE,
-                      )
-                  else:
-                      updated = re.sub(
-                          r"(Orders\s+Above\s+)[^\d\sA-Za-z\u20b9]+(\s*999)",
-                          r"\1₹\2",
-                          updated,
-                          flags=re.IGNORECASE,
-                      )
-
-                  if backup_and_lint_php(path, original, updated):
-                      print(f"[FIXED TEXT/CURRENCY] {path}")
+                  if save_and_lint_php(path, original, updated):
+                      print(f"[UPDATED TEXT] {path}")
 
           # =====================================================================
-          # 2. HARDCORE FIX: AppServiceProvider.php (Force HTTPS + Safe Cascade Delete)
+          # 2. AppServiceProvider.php: Force HTTPS + Safe Cascade Admin Delete
           # =====================================================================
           app_provider = ROOT / "app/Providers/AppServiceProvider.php"
           if app_provider.is_file():
@@ -226,38 +191,40 @@ jobs:
           """
                   new_sp = re.sub(
                       r"(public\s+function\s+boot\s*\([^)]*\)\s*(?::\s*void\s*)?\{)",
-                      r"\1" + boot_hook,
+                      lambda m: m.group(1) + boot_hook,
                       orig_sp,
                       count=1,
                   )
-                  if backup_and_lint_php(app_provider, orig_sp, new_sp):
+                  if save_and_lint_php(app_provider, orig_sp, new_sp):
                       print("[FIXED PHP] Patched AppServiceProvider.php (HTTPS + Safe Admin Delete)")
 
           # =====================================================================
-          # 3. HARDCORE FIX: LOGIN & REGISTER BLADE (Replace Empty Blue Panel Directly in Blade)
+          # 3. LOGIN & REGISTER BLADE: Compact Ashrittoys Welcome Card
           # =====================================================================
           views_root = ROOT / "resources/views"
-          auth_card_html = """<!-- ASHRITTOYS_AUTH_CARD -->
-          <div class="ashrittoys-auth-banner" style="background:linear-gradient(145deg,#0b2366 0%,#143b94 60%,#1d4ed8 100%);color:#fff;border-radius:16px;padding:26px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:auto;height:100%;">
-              <div style="width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,0.18);">
-                  <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <rect x="4" y="18" width="12" height="12" rx="3" fill="#8CC63F"/>
-                      <rect x="20" y="18" width="12" height="12" rx="3" fill="#38BDF8"/>
-                      <rect x="12" y="6" width="12" height="12" rx="3" fill="#F5A623"/>
-                      <circle cx="18" cy="12" r="2.2" fill="#FFFFFF"/>
-                  </svg>
-              </div>
-              <h2 style="margin:0;font-size:22px;font-weight:700;color:#fff;line-height:1.25;">Welcome to <span style="color:#F5A623;">Ashrittoys</span></h2>
-              <p style="margin:0;font-size:13px;line-height:1.5;color:rgba(255,255,255,0.88);max-width:300px;">Kids' favourite toy store — quick 10-digit mobile login, Cash on Delivery &amp; instant WhatsApp confirmation.</p>
-              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px;">
-                  <span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#fff;">Free Gift Wrap <span style="font-family:system-ui,Roboto,Arial,sans-serif;">&#8377;</span>999+</span>
-                  <span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#fff;">Cash on Delivery</span>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px;">
-                  <a href="{{ url('/') }}" style="display:inline-flex;align-items:center;padding:9px 18px;border-radius:8px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.35);color:#fff;font-size:13px;font-weight:600;text-decoration:none;">Back To Home</a>
-                  <a href="{{ ROUTE_ALT }}" style="display:inline-flex;align-items:center;padding:9px 18px;border-radius:8px;background:#fff;color:#0b2366;font-size:13px;font-weight:700;text-decoration:none;">LABEL_ALT</a>
-              </div>
-          </div>"""
+
+          def make_auth_card(home_href: str, alt_href: str, alt_label: str) -> str:
+              return (
+                  '<!-- ASHRITTOYS_AUTH_CARD -->'
+                  '<div class="ashrittoys-auth-banner" style="background:linear-gradient(145deg,#0b2366 0%,#143b94 60%,#1d4ed8 100%);color:#fff;border-radius:16px;padding:24px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;min-height:auto;height:100%;width:100%;box-sizing:border-box;">'
+                  '<div style="width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,0.18);">'
+                  '<svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">'
+                  '<rect x="4" y="18" width="12" height="12" rx="3" fill="#8CC63F"/>'
+                  '<rect x="20" y="18" width="12" height="12" rx="3" fill="#38BDF8"/>'
+                  '<rect x="12" y="6" width="12" height="12" rx="3" fill="#F5A623"/>'
+                  '<circle cx="18" cy="12" r="2.2" fill="#FFFFFF"/>'
+                  '</svg></div>'
+                  '<h2 style="margin:0;font-size:21px;font-weight:700;color:#fff;line-height:1.25;">Welcome to <span style="color:#F5A623;">Ashrittoys</span></h2>'
+                  '<p style="margin:0;font-size:13px;line-height:1.45;color:rgba(255,255,255,0.9);max-width:300px;">Kids&#39; favourite toy store — quick 10-digit mobile login, Cash on Delivery &amp; WhatsApp order confirmation.</p>'
+                  '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">'
+                  '<span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#fff;">Free Gift Wrap <span style="font-family:Roboto,Arial,sans-serif;">&#8377;</span>999+</span>'
+                  '<span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#fff;">Cash on Delivery</span>'
+                  '</div>'
+                  '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:6px;">'
+                  f'<a href="{home_href}" style="display:inline-flex;align-items:center;padding:9px 18px;border-radius:8px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.35);color:#fff;font-size:13px;font-weight:600;text-decoration:none;">Back To Home</a>'
+                  f'<a href="{alt_href}" style="display:inline-flex;align-items:center;padding:9px 18px;border-radius:8px;background:#fff;color:#0b2366;font-size:13px;font-weight:700;text-decoration:none;">{alt_label}</a>'
+                  '</div></div>'
+              )
 
           if views_root.exists():
               for blade in views_root.rglob("*.blade.php"):
@@ -269,83 +236,71 @@ jobs:
                       continue
 
                   is_reg = lname == "register.blade.php"
-                  card = auth_card_html.replace(
-                      "ROUTE_ALT", "{{ route('login') }}" if is_reg else "{{ route('register') }}"
-                  ).replace(
-                      "LABEL_ALT", "Login" if is_reg else "Create Account"
-                  )
+                  alt_url = "/login" if is_reg else "/register"
+                  alt_lbl = "Login" if is_reg else "Create Account"
+                  card_blade = make_auth_card("{{ url('/') }}", "{{ route('login') }}" if is_reg else "{{ route('register') }}", alt_lbl)
+                  card_js_json = json.dumps(make_auth_card("/", alt_url, alt_lbl))
 
-                  print(f"[DIAGNOSTIC] Inspecting auth blade: {blade}")
-                  # Replace the left/top column div that holds Create Account / Back To Home (without containing <form)
-                  # Find the opening column/panel wrapper before the form column
                   form_pos = text.find("<form")
+                  replaced_direct = False
                   if form_pos != -1:
                       before_form = text[:form_pos]
                       after_form = text[form_pos:]
-                      # Match a panel/col div containing "Create Account" or "Sign In" or "Back To Home"
                       pattern = re.compile(
-                          r'<div[^>]+class="[^"]*(?:col-lg-6|col-md-6|auth-left|login-left|left-side|bg-blue|auth-banner|auth-image|signin-left|signup-left)[^"]*"[^>]*>.*?(?:Create Account|Back To Home|Sign In|Already have an account).*?</div>\s*(?=<div[^>]+class="[^"]*(?:col-lg-6|col-md-6|auth-right|login-right|right-side))',
+                          r'<div[^>]+class="[^"]*(?:col-lg-6|col-md-6|col-xl-6|auth-left|login-left|left-side|bg-blue|auth-banner|auth-image|signin-left|signup-left)[^"]*"[^>]*>.*?(?:Create Account|Back To Home|Sign In|Login).*?</div>\s*(?=<div[^>]+class="[^"]*(?:col-lg-6|col-md-6|col-xl-6|auth-right|login-right|right-side))',
                           re.DOTALL | re.IGNORECASE,
                       )
                       m = pattern.search(before_form)
                       if m:
-                          col_open_match = re.match(r'<div[^>]+class="([^"]+)"', m.group(0))
-                          col_cls = col_open_match.group(1) if col_open_match else "col-lg-6"
-                          replacement = f'<div class="{col_cls}" style="padding:0;">\n{card}\n</div>\n'
+                          col_open = re.match(r'<div[^>]+class="([^"]+)"', m.group(0))
+                          col_cls = col_open.group(1) if col_open else "col-lg-6"
+                          replacement = f'<div class="{col_cls}" style="padding:0;">\n{card_blade}\n</div>\n'
                           new_text = before_form[:m.start()] + replacement + before_form[m.end():] + after_form
                           blade.write_text(new_text, encoding="utf-8")
                           print(f"[FIXED AUTH BLADE DIRECTLY] {blade}")
+                          replaced_direct = True
+
+                  if not replaced_direct:
+                      inline_fix = (
+                          "\n<!-- ASHRITTOYS_AUTH_CARD -->\n"
+                          "<style>.ashrittoys-auth-replaced{padding:0!important;min-height:auto!important;height:auto!important;background:transparent!important;}</style>\n"
+                          "<script>(function(){\n"
+                          f"  var CARD_HTML = {card_js_json};\n"
+                          "  function fixAuthBox(){\n"
+                          "    if(document.querySelector('.ashrittoys-auth-banner')) return;\n"
+                          "    var links = document.querySelectorAll('a');\n"
+                          "    var target = null;\n"
+                          "    for(var i=0;i<links.length;i++){\n"
+                          "      var t = (links[i].textContent||'').trim().toUpperCase();\n"
+                          "      if(!links[i].closest('form,header,nav,footer') && (t==='CREATE ACCOUNT'||t==='BACK TO HOME'||t==='LOGIN'||t==='SIGN IN')){ target = links[i]; break; }\n"
+                          "    }\n"
+                          "    if(!target) return;\n"
+                          "    var p = target.parentElement, best = null;\n"
+                          "    while(p && p !== document.body){\n"
+                          "      if(p.querySelector('form')) break;\n"
+                          "      var bg = window.getComputedStyle(p).backgroundColor || '';\n"
+                          "      var rect = p.getBoundingClientRect();\n"
+                          "      if(rect.height > 150 && /rgb/i.test(bg) && !/rgba\\(0,\\s*0,\\s*0,\\s*0\\)/.test(bg)) best = p;\n"
+                          "      p = p.parentElement;\n"
+                          "    }\n"
+                          "    if(best && !best.querySelector('form')){\n"
+                          "      best.classList.add('ashrittoys-auth-replaced');\n"
+                          "      best.innerHTML = CARD_HTML;\n"
+                          "    }\n"
+                          "  }\n"
+                          "  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', fixAuthBox); else fixAuthBox();\n"
+                          "  window.addEventListener('load', fixAuthBox);\n"
+                          "})();</script>\n"
+                      )
+                      if "</body>" in text:
+                          new_text = text.replace("</body>", inline_fix + "\n</body>", 1)
                       else:
-                          # Fallback: inject inline auth-panel CSS/HTML fixer directly inside the blade file itself
-                          inline_fix = f"""
-          <style>
-          .ashrittoys-auth-replaced {{
-            padding: 0 !important;
-            min-height: auto !important;
-            height: auto !important;
-            background: transparent !important;
-          }}
-          </style>
-          <script>
-          (function(){{
-            function fixAuthBox(){{
-              if(document.querySelector('.ashrittoys-auth-banner')) return;
-              var links = document.querySelectorAll('a');
-              var target = null;
-              for(var i=0;i<links.length;i++){{
-                var t = (links[i].textContent||'').trim().toUpperCase();
-                if(!links[i].closest('form') && (t==='CREATE ACCOUNT'||t==='BACK TO HOME'||t==='LOGIN'||t==='SIGN IN')){{
-                  target = links[i]; break;
-                }}
-              }}
-              if(!target) return;
-              var p = target.parentElement, best = null;
-              while(p && p !== document.body){{
-                if(p.querySelector('form')) break;
-                var bg = window.getComputedStyle(p).backgroundColor || '';
-                var rect = p.getBoundingClientRect();
-                if(rect.height > 180 && /rgb/i.test(bg) && !/rgba\\(0,\\s*0,\\s*0,\\s*0\\)/.test(bg)) best = p;
-                p = p.parentElement;
-              }}
-              if(best && !best.querySelector('form')){{
-                best.classList.add('ashrittoys-auth-replaced');
-                best.innerHTML = {card!r}.replace(/\\{{\\{{\\s*url\\('\\/'\\)\\s*\\}}\\}}/g, '/').replace(/\\{{\\{{\\s*route\\('register'\\)\\s*\\}}\\}}/g, '/register').replace(/\\{{\\{{\\s*route\\('login'\\)\\s*\\}}\\}}/g, '/login');
-              }}
-            }}
-            document.addEventListener('DOMContentLoaded', fixAuthBox);
-            window.addEventListener('load', fixAuthBox);
-          }})();
-          </script>
-          """
-                          if "</body>" in text:
-                              new_text = text.replace("</body>", inline_fix + "\n</body>", 1)
-                          else:
-                              new_text = text + "\n" + inline_fix
-                          blade.write_text(new_text, encoding="utf-8")
-                          print(f"[FIXED AUTH BLADE INLINE] {blade}")
+                          new_text = text + inline_fix
+                      blade.write_text(new_text, encoding="utf-8")
+                      print(f"[FIXED AUTH BLADE INLINE] {blade}")
 
           # =====================================================================
-          # 4. HARDCORE FIX: ABOUT US PAGE (Remove ALL 5 Fashion Model Photos Directly)
+          # 4. ABOUT US PAGE: Replace All Fashion Model Photos with Toy Cards
           # =====================================================================
           toy_svg_cards = [
               """<div style="background:linear-gradient(135deg,#FFF6E5 0%,#FFE3B3 100%);border-radius:18px;padding:32px 20px;text-align:center;border:1px solid #FDE2B8;">
@@ -401,7 +356,7 @@ jobs:
                       <circle cx="68" cy="28" r="8" stroke="#FDE047" stroke-width="5" fill="none"/>
                   </svg>
                   <h5 style="margin:12px 0 4px;font-weight:700;color:#1E293B;">Free Gift Wrapping</h5>
-                  <p style="margin:0;font-size:13px;color:#475569;">Complimentary gift wrap on orders above <span style="font-family:system-ui,Roboto,Arial,sans-serif;">&#8377;</span>999.</p>
+                  <p style="margin:0;font-size:13px;color:#475569;">Complimentary gift wrap on orders above <span style="font-family:Roboto,Arial,sans-serif;">&#8377;</span>999.</p>
               </div>""",
           ]
 
@@ -422,10 +377,10 @@ jobs:
                   new_text = re.sub(r"<img\b[^>]*>", repl_img, orig, flags=re.IGNORECASE)
                   if new_text != orig:
                       blade.write_text(new_text, encoding="utf-8")
-                      print(f"[FIXED ABOUT US IMAGES] Replaced {idx[0]} fashion images in {blade}")
+                      print(f"[FIXED ABOUT US] Replaced {idx[0]} images in {blade}")
 
           # =====================================================================
-          # 5. HARDCORE FIX: ADMIN DELETE BUTTON HANDLER (CSRF + HTTPS + Form/AJAX)
+          # 5. ADMIN DELETE BUTTON HANDLER (HTTPS + CSRF + AJAX/Form Fallback)
           # =====================================================================
           admin_js_dir = ROOT / "public/admin/assets/js"
           admin_js_dir.mkdir(parents=True, exist_ok=True)
@@ -447,20 +402,16 @@ jobs:
               return url;
             }
 
-            // Ensure jQuery AJAX always sends CSRF token & HTTPS URLs
             function setupJqueryAjax() {
               var jq = window.jQuery || window.$;
               if (!jq || !jq.ajaxSetup) return;
               var token = getCsrf();
-              if (token) {
-                jq.ajaxSetup({ headers: { 'X-CSRF-TOKEN': token } });
-              }
+              if (token) jq.ajaxSetup({ headers: { 'X-CSRF-TOKEN': token } });
               jq.ajaxPrefilter(function (options) {
                 if (options.url) options.url = fixHttpsUrl(options.url);
               });
             }
 
-            // Fix any http:// form actions on https:// pages
             function fixForms() {
               document.querySelectorAll('form[action]').forEach(function (f) {
                 var act = f.getAttribute('action');
@@ -473,19 +424,12 @@ jobs:
               form.method = 'POST';
               form.action = fixHttpsUrl(url);
               form.style.display = 'none';
-
               var tok = document.createElement('input');
-              tok.type = 'hidden';
-              tok.name = '_token';
-              tok.value = getCsrf();
+              tok.type = 'hidden'; tok.name = '_token'; tok.value = getCsrf();
               form.appendChild(tok);
-
               var met = document.createElement('input');
-              met.type = 'hidden';
-              met.name = '_method';
-              met.value = 'DELETE';
+              met.type = 'hidden'; met.name = '_method'; met.value = 'DELETE';
               form.appendChild(met);
-
               document.body.appendChild(form);
               form.submit();
             }
@@ -513,12 +457,9 @@ jobs:
                     submitDeleteForm(url);
                   }
                 })
-                .catch(function () {
-                  submitDeleteForm(url);
-                });
+                .catch(function () { submitDeleteForm(url); });
             }
 
-            // Capture delegated clicks on broken admin delete buttons/links/forms
             document.addEventListener('click', function (e) {
               var btn = e.target.closest(
                 'a.delete-item, a.delete-btn, a.btn-delete, button.delete-item, button.delete-btn, button.btn-delete, [data-delete-url], [data-action="delete"], form button[type="submit"], button[onclick*="delete"], a[onclick*="delete"]'
@@ -546,54 +487,38 @@ jobs:
               e.preventDefault();
               e.stopImmediatePropagation();
 
-              var ok = window.confirm('Are you sure you want to delete this item?');
-              if (!ok) return;
+              if (!window.confirm('Are you sure you want to delete this item?')) return;
 
               if (parentForm && parentForm.getAttribute('action')) {
                 parentForm.setAttribute('action', fixHttpsUrl(parentForm.getAttribute('action')));
                 if (!parentForm.querySelector('input[name="_token"]')) {
                   var tInp = document.createElement('input');
-                  tInp.type = 'hidden';
-                  tInp.name = '_token';
-                  tInp.value = getCsrf();
+                  tInp.type = 'hidden'; tInp.name = '_token'; tInp.value = getCsrf();
                   parentForm.appendChild(tInp);
                 }
                 if (!parentForm.querySelector('input[name="_method"]')) {
                   var mInp = document.createElement('input');
-                  mInp.type = 'hidden';
-                  mInp.name = '_method';
-                  mInp.value = 'DELETE';
+                  mInp.type = 'hidden'; mInp.name = '_method'; mInp.value = 'DELETE';
                   parentForm.appendChild(mInp);
                 }
                 HTMLFormElement.prototype.submit.call(parentForm);
                 return;
               }
 
-              var url =
-                btn.getAttribute('data-delete-url') ||
-                btn.getAttribute('data-url') ||
-                btn.getAttribute('data-href') ||
-                btn.getAttribute('href');
-
+              var url = btn.getAttribute('data-delete-url') || btn.getAttribute('data-url') || btn.getAttribute('data-href') || btn.getAttribute('href');
               if (url && url !== '#' && !/^javascript:/i.test(url)) {
                 executeDelete(url, btn);
               }
             }, true);
 
-            document.addEventListener('DOMContentLoaded', function () {
-              setupJqueryAjax();
-              fixForms();
-            });
-            window.addEventListener('load', function () {
-              setupJqueryAjax();
-              fixForms();
-            });
+            document.addEventListener('DOMContentLoaded', function () { setupJqueryAjax(); fixForms(); });
+            window.addEventListener('load', function () { setupJqueryAjax(); fixForms(); });
           })();
           """
           (admin_js_dir / "ashrittoys-admin-delete.js").write_text(admin_delete_js, encoding="utf-8")
 
           # =====================================================================
-          # 6. FRONTEND CSS + JS (Newsletter Input Fix, Rupee Font, Clean Badge, Mobile Pinch-Zoom)
+          # 6. FRONTEND CSS + JS (Crisp ₹ Font Fix, Clean Badge, Newsletter Fix, Pinch-Zoom Only)
           # =====================================================================
           css_dir = ROOT / "public/frontend/assets/css"
           js_dir = ROOT / "public/frontend/assets/js"
@@ -602,7 +527,8 @@ jobs:
 
           css_content = r"""/* Ashrittoys Storefront Fixes */
           .ashrittoys-inr {
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif !important;
+            font-family: 'Roboto', 'Noto Sans', Arial, Helvetica, sans-serif !important;
+            font-style: normal !important;
           }
 
           .ashrittoys-hide-badge {
@@ -622,7 +548,6 @@ jobs:
             max-width: fit-content !important;
           }
 
-          /* Fix Newsletter Input Clipping on Mobile */
           @media (max-width: 767px) {
             form input[type="email"] {
               font-size: 14px !important;
@@ -632,7 +557,6 @@ jobs:
             }
           }
 
-          /* Touch Devices: No single-finger auto-zoom, native 2-finger pinch-zoom only */
           @media (hover: none), (pointer: coarse) {
             .zoomContainer, .zoomLens, .zoomWindowContainer, .zoomWindow, .zoomImg,
             .xzoom-lens, .xzoom-preview, .drift-zoom-pane, .img-zoom-lens, .img-zoom-result,
@@ -660,6 +584,37 @@ jobs:
             'use strict';
             var BADGE_TEXTS = ['NEW','BEST SELLER','BESTSELLER','NEW ARRIVAL','FEATURED','HOT','TRENDING','TOP RATED','SALE','POPULAR'];
             function normText(el){ return (el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase(); }
+
+            // Fix Jost webfont broken ₹ glyph by wrapping ₹ in a clean sans-serif span
+            function fixRupeeGlyphs(){
+              if(!document.body) return;
+              var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+              var nodes = [];
+              var n;
+              while((n = walker.nextNode())){
+                if(!n.nodeValue || n.nodeValue.indexOf('\u20b9') === -1) continue;
+                var p = n.parentNode;
+                if(!p || p.nodeType !== 1) continue;
+                var tag = p.tagName;
+                if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA'||tag==='INPUT'||tag==='OPTION'||tag==='TITLE') continue;
+                if(p.classList && p.classList.contains('ashrittoys-inr')) continue;
+                nodes.push(n);
+              }
+              nodes.forEach(function(textNode){
+                var parts = textNode.nodeValue.split('\u20b9');
+                var frag = document.createDocumentFragment();
+                for(var i=0;i<parts.length;i++){
+                  if(parts[i]) frag.appendChild(document.createTextNode(parts[i]));
+                  if(i < parts.length - 1){
+                    var sp = document.createElement('span');
+                    sp.className = 'ashrittoys-inr';
+                    sp.textContent = '\u20b9';
+                    frag.appendChild(sp);
+                  }
+                }
+                if(textNode.parentNode) textNode.parentNode.replaceChild(frag, textNode);
+              });
+            }
 
             function cleanProductBadges(){
               var nodes = document.querySelectorAll('span, a, div, p, small, li');
@@ -716,7 +671,7 @@ jobs:
               });
             }
 
-            function init(){ cleanProductBadges(); disableMobileSingleTouchZoom(); }
+            function init(){ fixRupeeGlyphs(); cleanProductBadges(); disableMobileSingleTouchZoom(); }
             if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
             window.addEventListener('load', function(){ init(); setTimeout(disableMobileSingleTouchZoom, 350); });
           })();
@@ -724,11 +679,11 @@ jobs:
           (js_dir / "ashrittoys-fixes.js").write_text(js_content, encoding="utf-8")
 
           # =====================================================================
-          # 7. INJECT ASSETS INTO ALL MASTER LAYOUTS (FRONTEND, AUTH, LAYOUTS & ADMIN)
+          # 7. INJECT ASSETS INTO ALL MASTER LAYOUTS (FRONTEND, AUTH & ADMIN)
           # =====================================================================
-          css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=4">'
-          js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=4" defer></script>'
-          admin_js_tag = '<script src="{{ asset(\'admin/assets/js/ashrittoys-admin-delete.js\') }}?v=4" defer></script>'
+          css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=5">'
+          js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=5" defer></script>'
+          admin_js_tag = '<script src="{{ asset(\'admin/assets/js/ashrittoys-admin-delete.js\') }}?v=5" defer></script>'
           csrf_meta = '<meta name="csrf-token" content="{{ csrf_token() }}">'
 
           if views_root.exists():
@@ -742,18 +697,18 @@ jobs:
                   if "admin" in rel or "backend" in rel:
                       if 'name="csrf-token"' not in new_text and "name='csrf-token'" not in new_text:
                           new_text = new_text.replace("</head>", f"    {csrf_meta}\n</head>", 1)
-                      new_text = re.sub(r"ashrittoys-admin-delete\.js\?v=\d+", "ashrittoys-admin-delete.js?v=4", new_text)
+                      new_text = re.sub(r"ashrittoys-admin-delete\.js\?v=\d+", "ashrittoys-admin-delete.js?v=5", new_text)
                       if "ashrittoys-admin-delete.js" not in new_text:
                           new_text = new_text.replace("</body>", f"    {admin_js_tag}\n</body>", 1)
                   else:
                       new_text = re.sub(
                           r'<meta\s+name=["\']viewport["\'][^>]*>',
-                          '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">',
+                          lambda m: '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">',
                           new_text,
                           flags=re.IGNORECASE,
                       )
-                      new_text = re.sub(r"ashrittoys-fixes\.css\?v=\d+", "ashrittoys-fixes.css?v=4", new_text)
-                      new_text = re.sub(r"ashrittoys-fixes\.js\?v=\d+", "ashrittoys-fixes.js?v=4", new_text)
+                      new_text = re.sub(r"ashrittoys-fixes\.css\?v=\d+", "ashrittoys-fixes.css?v=5", new_text)
+                      new_text = re.sub(r"ashrittoys-fixes\.js\?v=\d+", "ashrittoys-fixes.js?v=5", new_text)
                       if "ashrittoys-fixes.css" not in new_text:
                           new_text = new_text.replace("</head>", f"    {css_tag}\n</head>", 1)
                       if "ashrittoys-fixes.js" not in new_text:
@@ -779,7 +734,7 @@ jobs:
           git add resources database config app lang routes public/frontend/assets/css/ashrittoys-fixes.css public/frontend/assets/js/ashrittoys-fixes.js public/admin/assets/js/ashrittoys-admin-delete.js 2>/dev/null || true
 
           if ! git diff --cached --quiet; then
-            git commit -m "Hardcore code fix: Rupee symbol, Auth Blade card, About Us toys, HTTPS & Admin Delete" && git push || echo "Auto-commit skipped"
+            git commit -m "Hardcore code fix: Rupee font, Auth Blade card, About Us toys, HTTPS & Admin Delete" && git push || echo "Auto-commit skipped"
           fi
 
       - name: Install Composer & Frontend Assets
