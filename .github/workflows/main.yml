@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply Ashrittoys Fixes (Contact, Badges & Mobile Zoom)
+      - name: Apply Ashrittoys Fixes (Currency, Auth Card, Badges & Mobile Zoom)
         run: |
           cat << 'PYEOF' > /tmp/apply_fixes.py
           import re
@@ -53,7 +53,7 @@ jobs:
 
           ROOT = Path(".")
 
-          # 1. Global Contact, Currency & Footer Replacements
+          # 1. Global Contact, All Foreign Currency Symbols & Footer Replacements
           REPLACEMENTS = [
               ("https://wa.me/919876500000", "https://wa.me/916200003006"),
               ("wa.me/919876500000", "wa.me/916200003006"),
@@ -72,11 +72,26 @@ jobs:
               ("hello@ashrittoys.com", "fgashish3@gmail.com"),
               ("Developed & Maintained by Masud Rana Shawon.", "All rights reserved."),
               ("Developed &amp; Maintained by Masud Rana Shawon.", "All rights reserved."),
-              ("₱", "₹"),
+              # Foreign currency symbols (Ruble, Peso, Taka, Naira, etc. + HTML entities) -> Rupee
+              ("\u20bd", "\u20b9"),  # ₽ -> ₹
+              ("\u20b1", "\u20b9"),  # ₱ -> ₹
+              ("\u09f3", "\u20b9"),  # ৳ -> ₹
+              ("\u20a6", "\u20b9"),  # ₦ -> ₹
+              ("\u20b4", "\u20b9"),  # ₴ -> ₹
+              ("\u20b8", "\u20b9"),  # ₸ -> ₹
+              ("\u20ba", "\u20b9"),  # ₺ -> ₹
+              ("&#8381;", "₹"),
+              ("&#8369;", "₹"),
+              ("&#2547;", "₹"),
+              ("&#x20BD;", "₹"),
+              ("&#x20bd;", "₹"),
+              ("&#x20B1;", "₹"),
+              ("&#x20b1;", "₹"),
           ]
 
-          SCAN_DIRS = ["resources/views", "database/seeders", "config", "app"]
+          SCAN_DIRS = ["resources", "database", "config", "app", "lang", "routes"]
           SCAN_FILES = [".env.example"]
+          ALLOWED_EXTS = {".php", ".js", ".css", ".json", ".env", ".sql", ".txt"}
 
           def process_text_file(path: Path):
               try:
@@ -86,9 +101,16 @@ jobs:
               updated = original
               for old, new in REPLACEMENTS:
                   updated = updated.replace(old, new)
+              # Catch any odd Unicode symbol right before 999 in "Orders Above ..."
+              updated = re.sub(
+                  r"(Orders\s+Above\s+)[^\d\sA-Za-z\u20b9]+(\s*\d+)",
+                  r"\1₹\2",
+                  updated,
+                  flags=re.IGNORECASE,
+              )
               if updated != original:
                   path.write_text(updated, encoding="utf-8")
-                  print(f"Updated contact/text in: {path}")
+                  print(f"Updated currency/text in: {path}")
                   return True
               return False
 
@@ -102,16 +124,16 @@ jobs:
               if not base.exists():
                   continue
               for path in base.rglob("*"):
-                  if path.is_file() and path.suffix in {".php", ".js", ".css", ".env"}:
+                  if path.is_file() and path.suffix in ALLOWED_EXTS:
                       process_text_file(path)
 
-          # 2. Dedicated CSS Fix (Clean 1 Badge + Disable Mobile Single-Touch Zoom)
+          # 2. Dedicated CSS Fix (Auth Welcome Card + Clean 1 Badge + Mobile Pinch-Zoom Only)
           css_dir = ROOT / "public/frontend/assets/css"
           js_dir = ROOT / "public/frontend/assets/js"
           css_dir.mkdir(parents=True, exist_ok=True)
           js_dir.mkdir(parents=True, exist_ok=True)
 
-          css_content = r"""/* Ashrittoys UI & Mobile Fixes */
+          css_content = r"""/* Ashrittoys UI, Auth Banner & Mobile Fixes */
 
           .ashrittoys-hide-badge {
             display: none !important;
@@ -128,6 +150,130 @@ jobs:
             opacity: 0.94 !important;
             width: auto !important;
             max-width: fit-content !important;
+          }
+
+          /* Stylish Compact Ashrittoys Welcome Card on Login/Register */
+          .ashrittoys-auth-hero {
+            background: linear-gradient(145deg, #0b2366 0%, #143b94 60%, #1b4db8 100%) !important;
+            color: #ffffff !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            align-items: center !important;
+            text-align: center !important;
+            padding: 28px 22px !important;
+            min-height: auto !important;
+            height: auto !important;
+            border-radius: 14px !important;
+            position: relative !important;
+            overflow: hidden !important;
+          }
+
+          .ashrittoys-auth-card-inner {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 340px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+          }
+
+          .ashrittoys-auth-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+          }
+
+          .ashrittoys-auth-title {
+            margin: 0 !important;
+            font-size: 22px !important;
+            font-weight: 700 !important;
+            color: #ffffff !important;
+            line-height: 1.25 !important;
+          }
+
+          .ashrittoys-auth-title span {
+            color: #f5a623 !important;
+          }
+
+          .ashrittoys-auth-sub {
+            margin: 0 !important;
+            font-size: 13px !important;
+            line-height: 1.45 !important;
+            color: rgba(255, 255, 255, 0.88) !important;
+          }
+
+          .ashrittoys-auth-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 2px;
+          }
+
+          .ashrittoys-auth-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.13);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+          }
+
+          .ashrittoys-auth-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 6px;
+          }
+
+          .ashrittoys-auth-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 9px 16px !important;
+            border-radius: 8px !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            text-decoration: none !important;
+            transition: transform 0.15s ease, opacity 0.15s ease !important;
+            position: static !important;
+            margin: 0 !important;
+          }
+
+          .ashrittoys-auth-btn-primary {
+            background: #ffffff !important;
+            color: #0b2366 !important;
+          }
+
+          .ashrittoys-auth-btn-outline {
+            background: rgba(255, 255, 255, 0.14) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.35) !important;
+          }
+
+          @media (max-width: 991px) {
+            .ashrittoys-auth-hero {
+              padding: 20px 16px !important;
+              margin-bottom: 12px !important;
+            }
+            .ashrittoys-auth-icon {
+              width: 48px;
+              height: 48px;
+            }
+            .ashrittoys-auth-title {
+              font-size: 19px !important;
+            }
           }
 
           @media (hover: none), (pointer: coarse) {
@@ -172,7 +318,7 @@ jobs:
           """
           (css_dir / "ashrittoys-fixes.css").write_text(css_content, encoding="utf-8")
 
-          # 3. Dedicated JS Fix (Keep Max 1 Badge + Pinch-to-Zoom Only on Touch Devices)
+          # 3. Dedicated JS Fix (Auth Welcome Banner + Currency Fallback + 1 Badge + Pinch-Zoom)
           js_content = r"""(function () {
             'use strict';
 
@@ -193,6 +339,96 @@ jobs:
               return (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
             }
 
+            function fixStrayCurrencyNodes() {
+              if (!document.body) return;
+              var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+              var node;
+              while ((node = walker.nextNode())) {
+                if (!node.nodeValue) continue;
+                if (/[\u20bd\u20b1\u09f3]/.test(node.nodeValue)) {
+                  node.nodeValue = node.nodeValue.replace(/[\u20bd\u20b1\u09f3]/g, '\u20b9');
+                }
+              }
+            }
+
+            function upgradeEmptyAuthPanel() {
+              if (!/\/(login|register)\b/i.test(window.location.pathname)) return;
+              if (document.querySelector('.ashrittoys-auth-hero')) return;
+
+              var isRegister = /\/register\b/i.test(window.location.pathname);
+              var links = Array.prototype.slice.call(document.querySelectorAll('a'));
+              var triggerLink = null;
+
+              for (var i = 0; i < links.length; i++) {
+                var a = links[i];
+                if (a.closest('form, header, nav, footer')) continue;
+                var t = normText(a);
+                if (t === 'CREATE ACCOUNT' || t === 'BACK TO HOME' || t === 'SIGN IN' || t === 'LOGIN') {
+                  triggerLink = a;
+                  break;
+                }
+              }
+
+              if (!triggerLink) return;
+
+              // Walk up to find the dark blue side/top panel (never containing <form>)
+              var panel = triggerLink.parentElement;
+              var bestPanel = null;
+              while (panel && panel !== document.body) {
+                if (panel.querySelector('form')) break;
+                var bg = window.getComputedStyle(panel).backgroundColor || '';
+                var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                if (m) {
+                  var r = parseInt(m[1], 10);
+                  var g = parseInt(m[2], 10);
+                  var b = parseInt(m[3], 10);
+                  if (b > 70 && b > r + 25) {
+                    bestPanel = panel;
+                  }
+                }
+                panel = panel.parentElement;
+              }
+
+              if (!bestPanel || bestPanel.querySelector('form')) return;
+
+              var altHref = isRegister ? '/login' : '/register';
+              var altLabel = isRegister ? 'Login' : 'Create Account';
+              var homeHref = '/';
+
+              bestPanel.querySelectorAll('a').forEach(function (link) {
+                var txt = normText(link);
+                if (txt === 'CREATE ACCOUNT' || txt === 'LOGIN' || txt === 'SIGN IN') {
+                  if (link.getAttribute('href')) altHref = link.getAttribute('href');
+                }
+                if (txt === 'BACK TO HOME') {
+                  if (link.getAttribute('href')) homeHref = link.getAttribute('href');
+                }
+              });
+
+              bestPanel.classList.add('ashrittoys-auth-hero');
+              bestPanel.innerHTML =
+                '<div class="ashrittoys-auth-card-inner">' +
+                  '<div class="ashrittoys-auth-icon" aria-hidden="true">' +
+                    '<svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+                      '<rect x="4" y="18" width="12" height="12" rx="3" fill="#8CC63F"/>' +
+                      '<rect x="20" y="18" width="12" height="12" rx="3" fill="#00A8FF"/>' +
+                      '<rect x="12" y="6" width="12" height="12" rx="3" fill="#F5A623"/>' +
+                      '<circle cx="18" cy="12" r="2.2" fill="#FFFFFF"/>' +
+                    '</svg>' +
+                  '</div>' +
+                  '<h2 class="ashrittoys-auth-title">Welcome to <span>Ashrittoys</span></h2>' +
+                  '<p class="ashrittoys-auth-sub">Kids&#39; favourite toy store with easy 10-digit mobile login &amp; direct WhatsApp order confirmation.</p>' +
+                  '<div class="ashrittoys-auth-pills">' +
+                    '<span class="ashrittoys-auth-pill">Free Gift Wrap ₹999+</span>' +
+                    '<span class="ashrittoys-auth-pill">Cash on Delivery</span>' +
+                  '</div>' +
+                  '<div class="ashrittoys-auth-actions">' +
+                    '<a href="' + homeHref + '" class="ashrittoys-auth-btn ashrittoys-auth-btn-outline">Back To Home</a>' +
+                    '<a href="' + altHref + '" class="ashrittoys-auth-btn ashrittoys-auth-btn-primary">' + altLabel + '</a>' +
+                  '</div>' +
+                '</div>';
+            }
+
             function cleanProductBadges() {
               var nodes = document.querySelectorAll('span, a, div, p, small, li');
               var cardMap = new Map();
@@ -202,7 +438,7 @@ jobs:
                 if (el.children.length > 1) continue;
                 var txt = normText(el);
                 if (BADGE_TEXTS.indexOf(txt) === -1) continue;
-                if (el.closest('header, nav, footer, .breadcrumb, .menu, .navbar')) continue;
+                if (el.closest('header, nav, footer, .breadcrumb, .menu, .navbar, .ashrittoys-auth-hero')) continue;
 
                 var card =
                   el.closest('.product-card, .single-product, .product-item, .product-box, .product-wrap, .card, article') ||
@@ -318,6 +554,8 @@ jobs:
             }
 
             function init() {
+              fixStrayCurrencyNodes();
+              upgradeEmptyAuthPanel();
               cleanProductBadges();
               disableMobileSingleTouchZoom();
               startObserver();
@@ -330,22 +568,25 @@ jobs:
             }
 
             window.addEventListener('load', function () {
+              fixStrayCurrencyNodes();
+              upgradeEmptyAuthPanel();
               cleanProductBadges();
               disableMobileSingleTouchZoom();
               setTimeout(disableMobileSingleTouchZoom, 350);
-              setTimeout(cleanProductBadges, 350);
             });
           })();
           """
           (js_dir / "ashrittoys-fixes.js").write_text(js_content, encoding="utf-8")
 
-          # 4. Inject CSS, JS & Pinch-Zoom Viewport into Frontend Master Layouts
-          frontend_views = ROOT / "resources/views/frontend"
-          css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=2">'
-          js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=2" defer></script>'
+          # 4. Inject CSS & JS (v=3) into Frontend + Auth Layouts
+          css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=3">'
+          js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=3" defer></script>'
 
-          if frontend_views.exists():
-              for blade in frontend_views.rglob("*.blade.php"):
+          for view_dir in ["resources/views/frontend", "resources/views/auth"]:
+              base = ROOT / view_dir
+              if not base.exists():
+                  continue
+              for blade in base.rglob("*.blade.php"):
                   text = blade.read_text(encoding="utf-8")
                   if "</head>" not in text or "</body>" not in text:
                       continue
@@ -356,6 +597,9 @@ jobs:
                       text,
                       flags=re.IGNORECASE,
                   )
+                  new_text = re.sub(r"ashrittoys-fixes\.css\?v=\d+", "ashrittoys-fixes.css?v=3", new_text)
+                  new_text = re.sub(r"ashrittoys-fixes\.js\?v=\d+", "ashrittoys-fixes.js?v=3", new_text)
+
                   if "ashrittoys-fixes.css" not in new_text:
                       new_text = new_text.replace("</head>", f"    {css_tag}\n</head>", 1)
                   if "ashrittoys-fixes.js" not in new_text:
@@ -363,7 +607,7 @@ jobs:
 
                   if new_text != text:
                       blade.write_text(new_text, encoding="utf-8")
-                      print(f"Injected fixes into layout: {blade}")
+                      print(f"Updated layout injection: {blade}")
           PYEOF
 
           python3 /tmp/apply_fixes.py
@@ -380,14 +624,11 @@ jobs:
             fi
             cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo.png
             cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo-2.png
-            echo "Ashrittoys logo updated"
-          else
-            echo "Logo URL expired — using saved repo logo"
           fi
 
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/p6bk8vb3dhlxlm5qfgqo" -o public/frontend/assets/images/slider/slide-1.jpg || echo "Slide 1 skipped"
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/b8oytcgpfp8sezhbkcwe" -o public/frontend/assets/images/slider/slide-2.jpg || echo "Slide 2 skipped"
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/hkpsgh0ikgqqxktm6pe6" -o public/frontend/assets/images/slider/slide-3.jpg || echo "Slide 3 skipped"
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/p6bk8vb3dhlxlm5qfgqo" -o public/frontend/assets/images/slider/slide-1.jpg || true
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/b8oytcgpfp8sezhbkcwe" -o public/frontend/assets/images/slider/slide-2.jpg || true
+          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/hkpsgh0ikgqqxktm6pe6" -o public/frontend/assets/images/slider/slide-3.jpg || true
 
       - name: Lint & Permanently Save Fixes to Repo
         run: |
@@ -399,7 +640,7 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add resources/views database/seeders config app .env.example \
+          git add resources database config app lang routes .env.example \
             public/frontend/assets/css/ashrittoys-fixes.css \
             public/frontend/assets/js/ashrittoys-fixes.js \
             public/frontend/assets/images/logo.png \
@@ -407,7 +648,7 @@ jobs:
             public/frontend/assets/images/slider/ 2>/dev/null || true
 
           if ! git diff --cached --quiet; then
-            git commit -m "Apply Ashrittoys contact, clean badges, and mobile pinch-zoom fixes" && git push || echo "Auto-commit skipped"
+            git commit -m "Fix rupee currency symbol and add compact Ashrittoys welcome card on auth pages" && git push || echo "Auto-commit skipped"
           fi
 
       - name: Install Composer & Frontend Assets
