@@ -45,15 +45,30 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply Ashrittoys Fixes (Currency, Auth Card, Badges & Mobile Zoom)
+      - name: Hardcore Code-Level Fixes (Currency, Auth Blade, About Us, Admin Delete & Mobile UX)
         run: |
-          cat << 'PYEOF' > /tmp/apply_fixes.py
+          cat << 'PYEOF' > /tmp/hardcore_fix.py
           import re
+          import subprocess
           from pathlib import Path
 
           ROOT = Path(".")
 
-          # 1. Global Contact, All Foreign Currency Symbols & Footer Replacements
+          def backup_and_lint_php(path: Path, old_content: str, new_content: str) -> bool:
+              if new_content == old_content:
+                  return False
+              path.write_text(new_content, encoding="utf-8")
+              if path.suffix == ".php" and not path.name.endswith(".blade.php"):
+                  res = subprocess.run(["php", "-l", str(path)], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      print(f"PHP lint failed for {path}, reverting:\n{res.stdout}\n{res.stderr}")
+                      path.write_text(old_content, encoding="utf-8")
+                      return False
+              return True
+
+          # =====================================================================
+          # 1. HARDCORE CURRENCY, CONTACT & COPYRIGHT FIX ACROSS ENTIRE CODEBASE
+          # =====================================================================
           REPLACEMENTS = [
               ("https://wa.me/919876500000", "https://wa.me/916200003006"),
               ("wa.me/919876500000", "wa.me/916200003006"),
@@ -72,14 +87,16 @@ jobs:
               ("hello@ashrittoys.com", "fgashish3@gmail.com"),
               ("Developed & Maintained by Masud Rana Shawon.", "All rights reserved."),
               ("Developed &amp; Maintained by Masud Rana Shawon.", "All rights reserved."),
-              # Foreign currency symbols (Ruble, Peso, Taka, Naira, etc. + HTML entities) -> Rupee
-              ("\u20bd", "\u20b9"),  # ₽ -> ₹
-              ("\u20b1", "\u20b9"),  # ₱ -> ₹
-              ("\u09f3", "\u20b9"),  # ৳ -> ₹
-              ("\u20a6", "\u20b9"),  # ₦ -> ₹
-              ("\u20b4", "\u20b9"),  # ₴ -> ₹
-              ("\u20b8", "\u20b9"),  # ₸ -> ₹
-              ("\u20ba", "\u20b9"),  # ₺ -> ₹
+              # Every foreign currency symbol / entity -> Indian Rupee ₹
+              ("\u20bd", "\u20b9"),  # ₽
+              ("\u20b1", "\u20b9"),  # ₱
+              ("\u09f3", "\u20b9"),  # ৳
+              ("\u20a6", "\u20b9"),  # ₦
+              ("\u20b4", "\u20b9"),  # ₴
+              ("\u20b8", "\u20b9"),  # ₸
+              ("\u20ba", "\u20b9"),  # ₺
+              ("\u20a7", "\u20b9"),  # ₧
+              ("\u20a8", "\u20b9"),  # ₨
               ("&#8381;", "₹"),
               ("&#8369;", "₹"),
               ("&#2547;", "₹"),
@@ -87,53 +104,506 @@ jobs:
               ("&#x20bd;", "₹"),
               ("&#x20B1;", "₹"),
               ("&#x20b1;", "₹"),
+              ("\\u20b1", "₹"),
+              ("\\u20bd", "₹"),
+              ("\\u09f3", "₹"),
           ]
 
           SCAN_DIRS = ["resources", "database", "config", "app", "lang", "routes"]
-          SCAN_FILES = [".env.example"]
           ALLOWED_EXTS = {".php", ".js", ".css", ".json", ".env", ".sql", ".txt"}
-
-          def process_text_file(path: Path):
-              try:
-                  original = path.read_text(encoding="utf-8")
-              except Exception:
-                  return False
-              updated = original
-              for old, new in REPLACEMENTS:
-                  updated = updated.replace(old, new)
-              # Catch any odd Unicode symbol right before 999 in "Orders Above ..."
-              updated = re.sub(
-                  r"(Orders\s+Above\s+)[^\d\sA-Za-z\u20b9]+(\s*\d+)",
-                  r"\1₹\2",
-                  updated,
-                  flags=re.IGNORECASE,
-              )
-              if updated != original:
-                  path.write_text(updated, encoding="utf-8")
-                  print(f"Updated currency/text in: {path}")
-                  return True
-              return False
-
-          for f in SCAN_FILES:
-              p = ROOT / f
-              if p.is_file():
-                  process_text_file(p)
 
           for d in SCAN_DIRS:
               base = ROOT / d
               if not base.exists():
                   continue
               for path in base.rglob("*"):
-                  if path.is_file() and path.suffix in ALLOWED_EXTS:
-                      process_text_file(path)
+                  if not path.is_file() or path.suffix not in ALLOWED_EXTS:
+                      continue
+                  try:
+                      original = path.read_text(encoding="utf-8")
+                  except Exception:
+                      continue
 
-          # 2. Dedicated CSS Fix (Auth Welcome Card + Clean 1 Badge + Mobile Pinch-Zoom Only)
+                  if "Free Gift Wrapping" in original:
+                      for line in original.splitlines():
+                          if "Free Gift Wrapping" in line or "Orders Above" in line:
+                              print(f"[DIAGNOSTIC] Found topbar line in {path}: {repr(line)}")
+
+                  updated = original
+                  for old, new in REPLACEMENTS:
+                      updated = updated.replace(old, new)
+
+                  # Force clean Rupee symbol before 999 in "Orders Above ... 999" (even if webfont breaks ₹)
+                  if path.name.endswith(".blade.php"):
+                      updated = re.sub(
+                          r"(Orders\s+Above\s+)(?:<[^>]+>)?[^<\d\sA-Za-z]*(?:</[^>]+>)?(\s*999)",
+                          r'\1<span class="ashrittoys-inr" style="font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;">&#8377;</span>\2',
+                          updated,
+                          flags=re.IGNORECASE,
+                      )
+                  else:
+                      updated = re.sub(
+                          r"(Orders\s+Above\s+)[^\d\sA-Za-z\u20b9]+(\s*999)",
+                          r"\1₹\2",
+                          updated,
+                          flags=re.IGNORECASE,
+                      )
+
+                  if backup_and_lint_php(path, original, updated):
+                      print(f"[FIXED TEXT/CURRENCY] {path}")
+
+          # =====================================================================
+          # 2. HARDCORE FIX: AppServiceProvider.php (Force HTTPS + Safe Cascade Delete)
+          # =====================================================================
+          app_provider = ROOT / "app/Providers/AppServiceProvider.php"
+          if app_provider.is_file():
+              orig_sp = app_provider.read_text(encoding="utf-8")
+              if "ASHRITTOYS_HARDCORE_BOOT" not in orig_sp:
+                  boot_hook = r"""
+                  // ASHRITTOYS_HARDCORE_BOOT: Force HTTPS behind Cloudflare Tunnel & prevent FK errors on Admin Delete
+                  if (
+                      str_starts_with((string) config('app.url'), 'https://')
+                      || request()->isSecure()
+                      || request()->header('x-forwarded-proto') === 'https'
+                  ) {
+                      \Illuminate\Support\Facades\URL::forceScheme('https');
+                  }
+
+                  $cleanupTables = function (string $column, $id, array $tables) {
+                      foreach ($tables as $table) {
+                          try {
+                              if (
+                                  \Illuminate\Support\Facades\Schema::hasTable($table)
+                                  && \Illuminate\Support\Facades\Schema::hasColumn($table, $column)
+                              ) {
+                                  \Illuminate\Support\Facades\DB::table($table)->where($column, $id)->delete();
+                              }
+                          } catch (\Throwable $e) {
+                              // Ignore unrelated tables
+                          }
+                      }
+                  };
+
+                  if (class_exists(\App\Models\Product::class)) {
+                      \App\Models\Product::deleting(function ($model) use ($cleanupTables) {
+                          $cleanupTables('product_id', $model->getKey(), [
+                              'product_variants', 'variants', 'product_images', 'product_galleries',
+                              'product_tag', 'product_tags', 'product_sizes', 'product_colors',
+                              'wishlists', 'carts', 'cart_items', 'reviews', 'product_reviews',
+                              'order_items', 'order_products', 'compares'
+                          ]);
+                      });
+                  }
+
+                  if (class_exists(\App\Models\Order::class)) {
+                      \App\Models\Order::deleting(function ($model) use ($cleanupTables) {
+                          $cleanupTables('order_id', $model->getKey(), [
+                              'order_items', 'order_products', 'order_addresses', 'payments', 'transactions'
+                          ]);
+                      });
+                  }
+
+                  if (class_exists(\App\Models\Category::class)) {
+                      \App\Models\Category::deleting(function ($model) use ($cleanupTables) {
+                          try {
+                              if (\Illuminate\Support\Facades\Schema::hasTable('products') && \Illuminate\Support\Facades\Schema::hasColumn('products', 'category_id')) {
+                                  \Illuminate\Support\Facades\DB::table('products')->where('category_id', $model->getKey())->update(['category_id' => null]);
+                              }
+                          } catch (\Throwable $e) {}
+                          $cleanupTables('category_id', $model->getKey(), ['sub_categories', 'subcategories']);
+                      });
+                  }
+
+                  if (class_exists(\App\Models\SubCategory::class)) {
+                      \App\Models\SubCategory::deleting(function ($model) {
+                          try {
+                              if (\Illuminate\Support\Facades\Schema::hasTable('products') && \Illuminate\Support\Facades\Schema::hasColumn('products', 'sub_category_id')) {
+                                  \Illuminate\Support\Facades\DB::table('products')->where('sub_category_id', $model->getKey())->update(['sub_category_id' => null]);
+                              }
+                          } catch (\Throwable $e) {}
+                      });
+                  }
+          """
+                  new_sp = re.sub(
+                      r"(public\s+function\s+boot\s*\([^)]*\)\s*(?::\s*void\s*)?\{)",
+                      r"\1" + boot_hook,
+                      orig_sp,
+                      count=1,
+                  )
+                  if backup_and_lint_php(app_provider, orig_sp, new_sp):
+                      print("[FIXED PHP] Patched AppServiceProvider.php (HTTPS + Safe Admin Delete)")
+
+          # =====================================================================
+          # 3. HARDCORE FIX: LOGIN & REGISTER BLADE (Replace Empty Blue Panel Directly in Blade)
+          # =====================================================================
+          views_root = ROOT / "resources/views"
+          auth_card_html = """<!-- ASHRITTOYS_AUTH_CARD -->
+          <div class="ashrittoys-auth-banner" style="background:linear-gradient(145deg,#0b2366 0%,#143b94 60%,#1d4ed8 100%);color:#fff;border-radius:16px;padding:26px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:auto;height:100%;">
+              <div style="width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,0.18);">
+                  <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="4" y="18" width="12" height="12" rx="3" fill="#8CC63F"/>
+                      <rect x="20" y="18" width="12" height="12" rx="3" fill="#38BDF8"/>
+                      <rect x="12" y="6" width="12" height="12" rx="3" fill="#F5A623"/>
+                      <circle cx="18" cy="12" r="2.2" fill="#FFFFFF"/>
+                  </svg>
+              </div>
+              <h2 style="margin:0;font-size:22px;font-weight:700;color:#fff;line-height:1.25;">Welcome to <span style="color:#F5A623;">Ashrittoys</span></h2>
+              <p style="margin:0;font-size:13px;line-height:1.5;color:rgba(255,255,255,0.88);max-width:300px;">Kids' favourite toy store — quick 10-digit mobile login, Cash on Delivery &amp; instant WhatsApp confirmation.</p>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px;">
+                  <span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#fff;">Free Gift Wrap <span style="font-family:system-ui,Roboto,Arial,sans-serif;">&#8377;</span>999+</span>
+                  <span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#fff;">Cash on Delivery</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px;">
+                  <a href="{{ url('/') }}" style="display:inline-flex;align-items:center;padding:9px 18px;border-radius:8px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.35);color:#fff;font-size:13px;font-weight:600;text-decoration:none;">Back To Home</a>
+                  <a href="{{ ROUTE_ALT }}" style="display:inline-flex;align-items:center;padding:9px 18px;border-radius:8px;background:#fff;color:#0b2366;font-size:13px;font-weight:700;text-decoration:none;">LABEL_ALT</a>
+              </div>
+          </div>"""
+
+          if views_root.exists():
+              for blade in views_root.rglob("*.blade.php"):
+                  lname = blade.name.lower()
+                  if lname not in {"login.blade.php", "register.blade.php"}:
+                      continue
+                  text = blade.read_text(encoding="utf-8")
+                  if "ASHRITTOYS_AUTH_CARD" in text:
+                      continue
+
+                  is_reg = lname == "register.blade.php"
+                  card = auth_card_html.replace(
+                      "ROUTE_ALT", "{{ route('login') }}" if is_reg else "{{ route('register') }}"
+                  ).replace(
+                      "LABEL_ALT", "Login" if is_reg else "Create Account"
+                  )
+
+                  print(f"[DIAGNOSTIC] Inspecting auth blade: {blade}")
+                  # Replace the left/top column div that holds Create Account / Back To Home (without containing <form)
+                  # Find the opening column/panel wrapper before the form column
+                  form_pos = text.find("<form")
+                  if form_pos != -1:
+                      before_form = text[:form_pos]
+                      after_form = text[form_pos:]
+                      # Match a panel/col div containing "Create Account" or "Sign In" or "Back To Home"
+                      pattern = re.compile(
+                          r'<div[^>]+class="[^"]*(?:col-lg-6|col-md-6|auth-left|login-left|left-side|bg-blue|auth-banner|auth-image|signin-left|signup-left)[^"]*"[^>]*>.*?(?:Create Account|Back To Home|Sign In|Already have an account).*?</div>\s*(?=<div[^>]+class="[^"]*(?:col-lg-6|col-md-6|auth-right|login-right|right-side))',
+                          re.DOTALL | re.IGNORECASE,
+                      )
+                      m = pattern.search(before_form)
+                      if m:
+                          col_open_match = re.match(r'<div[^>]+class="([^"]+)"', m.group(0))
+                          col_cls = col_open_match.group(1) if col_open_match else "col-lg-6"
+                          replacement = f'<div class="{col_cls}" style="padding:0;">\n{card}\n</div>\n'
+                          new_text = before_form[:m.start()] + replacement + before_form[m.end():] + after_form
+                          blade.write_text(new_text, encoding="utf-8")
+                          print(f"[FIXED AUTH BLADE DIRECTLY] {blade}")
+                      else:
+                          # Fallback: inject inline auth-panel CSS/HTML fixer directly inside the blade file itself
+                          inline_fix = f"""
+          <style>
+          .ashrittoys-auth-replaced {{
+            padding: 0 !important;
+            min-height: auto !important;
+            height: auto !important;
+            background: transparent !important;
+          }}
+          </style>
+          <script>
+          (function(){{
+            function fixAuthBox(){{
+              if(document.querySelector('.ashrittoys-auth-banner')) return;
+              var links = document.querySelectorAll('a');
+              var target = null;
+              for(var i=0;i<links.length;i++){{
+                var t = (links[i].textContent||'').trim().toUpperCase();
+                if(!links[i].closest('form') && (t==='CREATE ACCOUNT'||t==='BACK TO HOME'||t==='LOGIN'||t==='SIGN IN')){{
+                  target = links[i]; break;
+                }}
+              }}
+              if(!target) return;
+              var p = target.parentElement, best = null;
+              while(p && p !== document.body){{
+                if(p.querySelector('form')) break;
+                var bg = window.getComputedStyle(p).backgroundColor || '';
+                var rect = p.getBoundingClientRect();
+                if(rect.height > 180 && /rgb/i.test(bg) && !/rgba\\(0,\\s*0,\\s*0,\\s*0\\)/.test(bg)) best = p;
+                p = p.parentElement;
+              }}
+              if(best && !best.querySelector('form')){{
+                best.classList.add('ashrittoys-auth-replaced');
+                best.innerHTML = {card!r}.replace(/\\{{\\{{\\s*url\\('\\/'\\)\\s*\\}}\\}}/g, '/').replace(/\\{{\\{{\\s*route\\('register'\\)\\s*\\}}\\}}/g, '/register').replace(/\\{{\\{{\\s*route\\('login'\\)\\s*\\}}\\}}/g, '/login');
+              }}
+            }}
+            document.addEventListener('DOMContentLoaded', fixAuthBox);
+            window.addEventListener('load', fixAuthBox);
+          }})();
+          </script>
+          """
+                          if "</body>" in text:
+                              new_text = text.replace("</body>", inline_fix + "\n</body>", 1)
+                          else:
+                              new_text = text + "\n" + inline_fix
+                          blade.write_text(new_text, encoding="utf-8")
+                          print(f"[FIXED AUTH BLADE INLINE] {blade}")
+
+          # =====================================================================
+          # 4. HARDCORE FIX: ABOUT US PAGE (Remove ALL 5 Fashion Model Photos Directly)
+          # =====================================================================
+          toy_svg_cards = [
+              """<div style="background:linear-gradient(135deg,#FFF6E5 0%,#FFE3B3 100%);border-radius:18px;padding:32px 20px;text-align:center;border:1px solid #FDE2B8;">
+                  <svg width="110" height="110" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="18" y="64" width="38" height="34" rx="8" fill="#8CC63F"/>
+                      <rect x="64" y="64" width="38" height="34" rx="8" fill="#007AFF"/>
+                      <rect x="41" y="24" width="38" height="34" rx="8" fill="#F5A623"/>
+                      <circle cx="60" cy="41" r="7" fill="#FFFFFF"/>
+                      <circle cx="37" cy="81" r="6" fill="#FFFFFF" opacity="0.85"/>
+                      <circle cx="83" cy="81" r="6" fill="#FFFFFF" opacity="0.85"/>
+                  </svg>
+                  <h4 style="margin:14px 0 6px;font-weight:700;color:#222;">Ashrittoys Toy World</h4>
+                  <p style="margin:0;font-size:14px;color:#555;">Safe, joyful &amp; creative toys handpicked for every age group.</p>
+              </div>""",
+              """<div style="background:linear-gradient(135deg,#EEF7FF 0%,#D8ECFF 100%);border-radius:18px;padding:28px 18px;text-align:center;border:1px solid #C8E3FF;">
+                  <svg width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="18" y="54" width="84" height="30" rx="12" fill="#EF4444"/>
+                      <path d="M32 54L44 34H76L88 54H32Z" fill="#FCA5A5"/>
+                      <circle cx="38" cy="86" r="13" fill="#1F2937"/><circle cx="38" cy="86" r="5" fill="#E5E7EB"/>
+                      <circle cx="82" cy="86" r="13" fill="#1F2937"/><circle cx="82" cy="86" r="5" fill="#E5E7EB"/>
+                  </svg>
+                  <h5 style="margin:12px 0 4px;font-weight:700;color:#1E293B;">RC Cars &amp; Action Toys</h5>
+                  <p style="margin:0;font-size:13px;color:#475569;">High-speed fun built for rough play.</p>
+              </div>""",
+              """<div style="background:linear-gradient(135deg,#F0FDF4 0%,#DCFCE7 100%);border-radius:18px;padding:28px 18px;text-align:center;border:1px solid #BBF7D0;">
+                  <svg width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="60" cy="56" r="24" fill="#B45309"/>
+                      <circle cx="40" cy="36" r="10" fill="#B45309"/>
+                      <circle cx="80" cy="36" r="10" fill="#B45309"/>
+                      <circle cx="60" cy="62" r="11" fill="#FDE68A"/>
+                      <circle cx="52" cy="50" r="3" fill="#1F2937"/>
+                      <circle cx="68" cy="50" r="3" fill="#1F2937"/>
+                      <ellipse cx="60" cy="58" rx="4" ry="3" fill="#78350F"/>
+                  </svg>
+                  <h5 style="margin:12px 0 4px;font-weight:700;color:#1E293B;">Soft Toys &amp; Plushies</h5>
+                  <p style="margin:0;font-size:13px;color:#475569;">Ultra-soft huggable companions for kids.</p>
+              </div>""",
+              """<div style="background:linear-gradient(135deg,#FDF4FF 0%,#F3E8FF 100%);border-radius:18px;padding:28px 18px;text-align:center;border:1px solid #E9D5FF;">
+                  <svg width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <polygon points="60,18 96,88 24,88" fill="#8B5CF6"/>
+                      <polygon points="60,34 82,78 38,78" fill="#C4B5FD"/>
+                      <circle cx="60" cy="64" r="8" fill="#F59E0B"/>
+                  </svg>
+                  <h5 style="margin:12px 0 4px;font-weight:700;color:#1E293B;">STEM &amp; Learning Kits</h5>
+                  <p style="margin:0;font-size:13px;color:#475569;">Smart puzzles, blocks &amp; creative playsets.</p>
+              </div>""",
+              """<div style="background:linear-gradient(135deg,#FFF1F2 0%,#FFE4E6 100%);border-radius:18px;padding:28px 18px;text-align:center;border:1px solid #FECDD3;">
+                  <svg width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="26" y="46" width="68" height="50" rx="8" fill="#F43F5E"/>
+                      <rect x="20" y="34" width="80" height="16" rx="5" fill="#FB7185"/>
+                      <rect x="54" y="34" width="12" height="62" fill="#FDE047"/>
+                      <circle cx="52" cy="28" r="8" stroke="#FDE047" stroke-width="5" fill="none"/>
+                      <circle cx="68" cy="28" r="8" stroke="#FDE047" stroke-width="5" fill="none"/>
+                  </svg>
+                  <h5 style="margin:12px 0 4px;font-weight:700;color:#1E293B;">Free Gift Wrapping</h5>
+                  <p style="margin:0;font-size:13px;color:#475569;">Complimentary gift wrap on orders above <span style="font-family:system-ui,Roboto,Arial,sans-serif;">&#8377;</span>999.</p>
+              </div>""",
+          ]
+
+          if views_root.exists():
+              for blade in views_root.rglob("*.blade.php"):
+                  if "about" not in blade.name.lower() and "about" not in str(blade.parent).lower():
+                      continue
+                  orig = blade.read_text(encoding="utf-8")
+                  idx = [0]
+                  def repl_img(match):
+                      tag = match.group(0)
+                      if "logo" in tag.lower():
+                          return tag
+                      card = toy_svg_cards[idx[0] % len(toy_svg_cards)]
+                      idx[0] += 1
+                      return card
+
+                  new_text = re.sub(r"<img\b[^>]*>", repl_img, orig, flags=re.IGNORECASE)
+                  if new_text != orig:
+                      blade.write_text(new_text, encoding="utf-8")
+                      print(f"[FIXED ABOUT US IMAGES] Replaced {idx[0]} fashion images in {blade}")
+
+          # =====================================================================
+          # 5. HARDCORE FIX: ADMIN DELETE BUTTON HANDLER (CSRF + HTTPS + Form/AJAX)
+          # =====================================================================
+          admin_js_dir = ROOT / "public/admin/assets/js"
+          admin_js_dir.mkdir(parents=True, exist_ok=True)
+          admin_delete_js = r"""(function () {
+            'use strict';
+
+            function getCsrf() {
+              var m = document.querySelector('meta[name="csrf-token"]');
+              if (m && m.content) return m.content;
+              var inp = document.querySelector('input[name="_token"]');
+              return inp ? inp.value : '';
+            }
+
+            function fixHttpsUrl(url) {
+              if (!url) return url;
+              if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+                return url.replace(/^http:\/\//i, 'https://');
+              }
+              return url;
+            }
+
+            // Ensure jQuery AJAX always sends CSRF token & HTTPS URLs
+            function setupJqueryAjax() {
+              var jq = window.jQuery || window.$;
+              if (!jq || !jq.ajaxSetup) return;
+              var token = getCsrf();
+              if (token) {
+                jq.ajaxSetup({ headers: { 'X-CSRF-TOKEN': token } });
+              }
+              jq.ajaxPrefilter(function (options) {
+                if (options.url) options.url = fixHttpsUrl(options.url);
+              });
+            }
+
+            // Fix any http:// form actions on https:// pages
+            function fixForms() {
+              document.querySelectorAll('form[action]').forEach(function (f) {
+                var act = f.getAttribute('action');
+                if (act) f.setAttribute('action', fixHttpsUrl(act));
+              });
+            }
+
+            function submitDeleteForm(url) {
+              var form = document.createElement('form');
+              form.method = 'POST';
+              form.action = fixHttpsUrl(url);
+              form.style.display = 'none';
+
+              var tok = document.createElement('input');
+              tok.type = 'hidden';
+              tok.name = '_token';
+              tok.value = getCsrf();
+              form.appendChild(tok);
+
+              var met = document.createElement('input');
+              met.type = 'hidden';
+              met.name = '_method';
+              met.value = 'DELETE';
+              form.appendChild(met);
+
+              document.body.appendChild(form);
+              form.submit();
+            }
+
+            function executeDelete(url, triggerEl) {
+              url = fixHttpsUrl(url);
+              var token = getCsrf();
+              fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                  'X-CSRF-TOKEN': token,
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Accept': 'application/json, text/plain, */*',
+                  'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: '_token=' + encodeURIComponent(token) + '&_method=DELETE'
+              })
+                .then(function (res) {
+                  if (res.ok || res.redirected || res.status === 204) {
+                    var row = triggerEl && triggerEl.closest('tr');
+                    if (row) row.remove();
+                    window.location.reload();
+                  } else {
+                    submitDeleteForm(url);
+                  }
+                })
+                .catch(function () {
+                  submitDeleteForm(url);
+                });
+            }
+
+            // Capture delegated clicks on broken admin delete buttons/links/forms
+            document.addEventListener('click', function (e) {
+              var btn = e.target.closest(
+                'a.delete-item, a.delete-btn, a.btn-delete, button.delete-item, button.delete-btn, button.btn-delete, [data-delete-url], [data-action="delete"], form button[type="submit"], button[onclick*="delete"], a[onclick*="delete"]'
+              );
+              if (!btn) return;
+
+              var text = (btn.textContent || btn.getAttribute('title') || btn.getAttribute('aria-label') || '').toLowerCase();
+              var cls = (btn.className || '').toLowerCase();
+              var hasTrashIcon = !!btn.querySelector('.fa-trash, .fa-trash-alt, .bi-trash, .bx-trash, .ti-trash, .mdi-delete, [data-feather="trash"], [data-feather="trash-2"]');
+              var parentForm = btn.closest('form');
+              var isDeleteMethodForm = parentForm && (
+                (parentForm.querySelector('input[name="_method"]') && /delete/i.test(parentForm.querySelector('input[name="_method"]').value)) ||
+                /delete|destroy/i.test(parentForm.getAttribute('action') || '')
+              );
+
+              var isDeleteBtn =
+                isDeleteMethodForm ||
+                /delete|destroy/.test(cls) ||
+                btn.hasAttribute('data-delete-url') ||
+                (hasTrashIcon && (parentForm || btn.getAttribute('href') || btn.getAttribute('data-url'))) ||
+                (text.indexOf('delete') !== -1 && (parentForm || btn.getAttribute('href') || btn.getAttribute('data-url')));
+
+              if (!isDeleteBtn) return;
+
+              e.preventDefault();
+              e.stopImmediatePropagation();
+
+              var ok = window.confirm('Are you sure you want to delete this item?');
+              if (!ok) return;
+
+              if (parentForm && parentForm.getAttribute('action')) {
+                parentForm.setAttribute('action', fixHttpsUrl(parentForm.getAttribute('action')));
+                if (!parentForm.querySelector('input[name="_token"]')) {
+                  var tInp = document.createElement('input');
+                  tInp.type = 'hidden';
+                  tInp.name = '_token';
+                  tInp.value = getCsrf();
+                  parentForm.appendChild(tInp);
+                }
+                if (!parentForm.querySelector('input[name="_method"]')) {
+                  var mInp = document.createElement('input');
+                  mInp.type = 'hidden';
+                  mInp.name = '_method';
+                  mInp.value = 'DELETE';
+                  parentForm.appendChild(mInp);
+                }
+                HTMLFormElement.prototype.submit.call(parentForm);
+                return;
+              }
+
+              var url =
+                btn.getAttribute('data-delete-url') ||
+                btn.getAttribute('data-url') ||
+                btn.getAttribute('data-href') ||
+                btn.getAttribute('href');
+
+              if (url && url !== '#' && !/^javascript:/i.test(url)) {
+                executeDelete(url, btn);
+              }
+            }, true);
+
+            document.addEventListener('DOMContentLoaded', function () {
+              setupJqueryAjax();
+              fixForms();
+            });
+            window.addEventListener('load', function () {
+              setupJqueryAjax();
+              fixForms();
+            });
+          })();
+          """
+          (admin_js_dir / "ashrittoys-admin-delete.js").write_text(admin_delete_js, encoding="utf-8")
+
+          # =====================================================================
+          # 6. FRONTEND CSS + JS (Newsletter Input Fix, Rupee Font, Clean Badge, Mobile Pinch-Zoom)
+          # =====================================================================
           css_dir = ROOT / "public/frontend/assets/css"
           js_dir = ROOT / "public/frontend/assets/js"
           css_dir.mkdir(parents=True, exist_ok=True)
           js_dir.mkdir(parents=True, exist_ok=True)
 
-          css_content = r"""/* Ashrittoys UI, Auth Banner & Mobile Fixes */
+          css_content = r"""/* Ashrittoys Storefront Fixes */
+          .ashrittoys-inr {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif !important;
+          }
 
           .ashrittoys-hide-badge {
             display: none !important;
@@ -152,163 +622,31 @@ jobs:
             max-width: fit-content !important;
           }
 
-          /* Stylish Compact Ashrittoys Welcome Card on Login/Register */
-          .ashrittoys-auth-hero {
-            background: linear-gradient(145deg, #0b2366 0%, #143b94 60%, #1b4db8 100%) !important;
-            color: #ffffff !important;
-            display: flex !important;
-            flex-direction: column !important;
-            justify-content: center !important;
-            align-items: center !important;
-            text-align: center !important;
-            padding: 28px 22px !important;
-            min-height: auto !important;
-            height: auto !important;
-            border-radius: 14px !important;
-            position: relative !important;
-            overflow: hidden !important;
-          }
-
-          .ashrittoys-auth-card-inner {
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            max-width: 340px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-          }
-
-          .ashrittoys-auth-icon {
-            width: 58px;
-            height: 58px;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.14);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-          }
-
-          .ashrittoys-auth-title {
-            margin: 0 !important;
-            font-size: 22px !important;
-            font-weight: 700 !important;
-            color: #ffffff !important;
-            line-height: 1.25 !important;
-          }
-
-          .ashrittoys-auth-title span {
-            color: #f5a623 !important;
-          }
-
-          .ashrittoys-auth-sub {
-            margin: 0 !important;
-            font-size: 13px !important;
-            line-height: 1.45 !important;
-            color: rgba(255, 255, 255, 0.88) !important;
-          }
-
-          .ashrittoys-auth-pills {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 6px;
-            margin-top: 2px;
-          }
-
-          .ashrittoys-auth-pill {
-            font-size: 11px;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.13);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-          }
-
-          .ashrittoys-auth-actions {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
-            width: 100%;
-            margin-top: 6px;
-          }
-
-          .ashrittoys-auth-btn {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            padding: 9px 16px !important;
-            border-radius: 8px !important;
-            font-size: 13px !important;
-            font-weight: 600 !important;
-            text-decoration: none !important;
-            transition: transform 0.15s ease, opacity 0.15s ease !important;
-            position: static !important;
-            margin: 0 !important;
-          }
-
-          .ashrittoys-auth-btn-primary {
-            background: #ffffff !important;
-            color: #0b2366 !important;
-          }
-
-          .ashrittoys-auth-btn-outline {
-            background: rgba(255, 255, 255, 0.14) !important;
-            color: #ffffff !important;
-            border: 1px solid rgba(255, 255, 255, 0.35) !important;
-          }
-
-          @media (max-width: 991px) {
-            .ashrittoys-auth-hero {
-              padding: 20px 16px !important;
-              margin-bottom: 12px !important;
-            }
-            .ashrittoys-auth-icon {
-              width: 48px;
-              height: 48px;
-            }
-            .ashrittoys-auth-title {
-              font-size: 19px !important;
+          /* Fix Newsletter Input Clipping on Mobile */
+          @media (max-width: 767px) {
+            form input[type="email"] {
+              font-size: 14px !important;
+              min-width: 0 !important;
+              padding-left: 12px !important;
+              padding-right: 10px !important;
             }
           }
 
+          /* Touch Devices: No single-finger auto-zoom, native 2-finger pinch-zoom only */
           @media (hover: none), (pointer: coarse) {
-            .zoomContainer,
-            .zoomLens,
-            .zoomWindowContainer,
-            .zoomWindow,
-            .zoomImg,
-            .xzoom-lens,
-            .xzoom-preview,
-            .drift-zoom-pane,
-            .img-zoom-lens,
-            .img-zoom-result,
-            .easyzoom-flyout,
-            .magnifier-lens,
-            .magnifier-preview {
+            .zoomContainer, .zoomLens, .zoomWindowContainer, .zoomWindow, .zoomImg,
+            .xzoom-lens, .xzoom-preview, .drift-zoom-pane, .img-zoom-lens, .img-zoom-result,
+            .easyzoom-flyout, .magnifier-lens, .magnifier-preview {
               display: none !important;
               visibility: hidden !important;
               opacity: 0 !important;
               pointer-events: none !important;
             }
-
-            .zoom,
-            [class*="zoom"],
-            [class*="product"] img,
-            [class*="gallery"] img {
+            .zoom, [class*="zoom"], [class*="product"] img, [class*="gallery"] img {
               touch-action: pan-y pinch-zoom !important;
             }
-
-            .zoom img,
-            figure.zoom img,
-            [class*="product"] [class*="zoom"] img,
-            .product-single img,
-            .product-details img,
-            .product-gallery img {
+            .zoom img, figure.zoom img, [class*="product"] [class*="zoom"] img,
+            .product-single img, .product-details img, .product-gallery img {
               opacity: 1 !important;
               transform: none !important;
               transition: none !important;
@@ -318,337 +656,130 @@ jobs:
           """
           (css_dir / "ashrittoys-fixes.css").write_text(css_content, encoding="utf-8")
 
-          # 3. Dedicated JS Fix (Auth Welcome Banner + Currency Fallback + 1 Badge + Pinch-Zoom)
           js_content = r"""(function () {
             'use strict';
+            var BADGE_TEXTS = ['NEW','BEST SELLER','BESTSELLER','NEW ARRIVAL','FEATURED','HOT','TRENDING','TOP RATED','SALE','POPULAR'];
+            function normText(el){ return (el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase(); }
 
-            var BADGE_TEXTS = [
-              'NEW',
-              'BEST SELLER',
-              'BESTSELLER',
-              'NEW ARRIVAL',
-              'FEATURED',
-              'HOT',
-              'TRENDING',
-              'TOP RATED',
-              'SALE',
-              'POPULAR'
-            ];
-
-            function normText(el) {
-              return (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
-            }
-
-            function fixStrayCurrencyNodes() {
-              if (!document.body) return;
-              var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-              var node;
-              while ((node = walker.nextNode())) {
-                if (!node.nodeValue) continue;
-                if (/[\u20bd\u20b1\u09f3]/.test(node.nodeValue)) {
-                  node.nodeValue = node.nodeValue.replace(/[\u20bd\u20b1\u09f3]/g, '\u20b9');
-                }
-              }
-            }
-
-            function upgradeEmptyAuthPanel() {
-              if (!/\/(login|register)\b/i.test(window.location.pathname)) return;
-              if (document.querySelector('.ashrittoys-auth-hero')) return;
-
-              var isRegister = /\/register\b/i.test(window.location.pathname);
-              var links = Array.prototype.slice.call(document.querySelectorAll('a'));
-              var triggerLink = null;
-
-              for (var i = 0; i < links.length; i++) {
-                var a = links[i];
-                if (a.closest('form, header, nav, footer')) continue;
-                var t = normText(a);
-                if (t === 'CREATE ACCOUNT' || t === 'BACK TO HOME' || t === 'SIGN IN' || t === 'LOGIN') {
-                  triggerLink = a;
-                  break;
-                }
-              }
-
-              if (!triggerLink) return;
-
-              // Walk up to find the dark blue side/top panel (never containing <form>)
-              var panel = triggerLink.parentElement;
-              var bestPanel = null;
-              while (panel && panel !== document.body) {
-                if (panel.querySelector('form')) break;
-                var bg = window.getComputedStyle(panel).backgroundColor || '';
-                var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-                if (m) {
-                  var r = parseInt(m[1], 10);
-                  var g = parseInt(m[2], 10);
-                  var b = parseInt(m[3], 10);
-                  if (b > 70 && b > r + 25) {
-                    bestPanel = panel;
-                  }
-                }
-                panel = panel.parentElement;
-              }
-
-              if (!bestPanel || bestPanel.querySelector('form')) return;
-
-              var altHref = isRegister ? '/login' : '/register';
-              var altLabel = isRegister ? 'Login' : 'Create Account';
-              var homeHref = '/';
-
-              bestPanel.querySelectorAll('a').forEach(function (link) {
-                var txt = normText(link);
-                if (txt === 'CREATE ACCOUNT' || txt === 'LOGIN' || txt === 'SIGN IN') {
-                  if (link.getAttribute('href')) altHref = link.getAttribute('href');
-                }
-                if (txt === 'BACK TO HOME') {
-                  if (link.getAttribute('href')) homeHref = link.getAttribute('href');
-                }
-              });
-
-              bestPanel.classList.add('ashrittoys-auth-hero');
-              bestPanel.innerHTML =
-                '<div class="ashrittoys-auth-card-inner">' +
-                  '<div class="ashrittoys-auth-icon" aria-hidden="true">' +
-                    '<svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-                      '<rect x="4" y="18" width="12" height="12" rx="3" fill="#8CC63F"/>' +
-                      '<rect x="20" y="18" width="12" height="12" rx="3" fill="#00A8FF"/>' +
-                      '<rect x="12" y="6" width="12" height="12" rx="3" fill="#F5A623"/>' +
-                      '<circle cx="18" cy="12" r="2.2" fill="#FFFFFF"/>' +
-                    '</svg>' +
-                  '</div>' +
-                  '<h2 class="ashrittoys-auth-title">Welcome to <span>Ashrittoys</span></h2>' +
-                  '<p class="ashrittoys-auth-sub">Kids&#39; favourite toy store with easy 10-digit mobile login &amp; direct WhatsApp order confirmation.</p>' +
-                  '<div class="ashrittoys-auth-pills">' +
-                    '<span class="ashrittoys-auth-pill">Free Gift Wrap ₹999+</span>' +
-                    '<span class="ashrittoys-auth-pill">Cash on Delivery</span>' +
-                  '</div>' +
-                  '<div class="ashrittoys-auth-actions">' +
-                    '<a href="' + homeHref + '" class="ashrittoys-auth-btn ashrittoys-auth-btn-outline">Back To Home</a>' +
-                    '<a href="' + altHref + '" class="ashrittoys-auth-btn ashrittoys-auth-btn-primary">' + altLabel + '</a>' +
-                  '</div>' +
-                '</div>';
-            }
-
-            function cleanProductBadges() {
+            function cleanProductBadges(){
               var nodes = document.querySelectorAll('span, a, div, p, small, li');
               var cardMap = new Map();
-
-              for (var i = 0; i < nodes.length; i++) {
+              for(var i=0;i<nodes.length;i++){
                 var el = nodes[i];
-                if (el.children.length > 1) continue;
+                if(el.children.length > 1) continue;
                 var txt = normText(el);
-                if (BADGE_TEXTS.indexOf(txt) === -1) continue;
-                if (el.closest('header, nav, footer, .breadcrumb, .menu, .navbar, .ashrittoys-auth-hero')) continue;
-
-                var card =
-                  el.closest('.product-card, .single-product, .product-item, .product-box, .product-wrap, .card, article') ||
-                  el.parentElement;
-                if (!card) continue;
-
-                if (!cardMap.has(card)) cardMap.set(card, []);
+                if(BADGE_TEXTS.indexOf(txt)===-1) continue;
+                if(el.closest('header, nav, footer, .breadcrumb, .menu, .navbar, .ashrittoys-auth-banner')) continue;
+                var card = el.closest('.product-card, .single-product, .product-item, .product-box, .product-wrap, .card, article') || el.parentElement;
+                if(!card) continue;
+                if(!cardMap.has(card)) cardMap.set(card, []);
                 cardMap.get(card).push(el);
               }
-
-              cardMap.forEach(function (badges) {
-                if (!badges.length) return;
-
+              cardMap.forEach(function(badges){
+                if(!badges.length) return;
                 var chosen = badges[0];
-                for (var j = 0; j < badges.length; j++) {
+                for(var j=0;j<badges.length;j++){
                   var t = normText(badges[j]);
-                  if (t === 'BEST SELLER' || t === 'BESTSELLER' || t === 'SALE') {
-                    chosen = badges[j];
-                    break;
-                  }
+                  if(t==='BEST SELLER'||t==='BESTSELLER'||t==='SALE'){ chosen = badges[j]; break; }
                 }
-
-                for (var k = 0; k < badges.length; k++) {
+                for(var k=0;k<badges.length;k++){
                   var b = badges[k];
-                  if (b === chosen) {
-                    b.classList.remove('ashrittoys-hide-badge');
-                    b.classList.add('ashrittoys-clean-badge');
-                  } else {
-                    b.classList.add('ashrittoys-hide-badge');
-                  }
+                  if(b===chosen){ b.classList.remove('ashrittoys-hide-badge'); b.classList.add('ashrittoys-clean-badge'); }
+                  else { b.classList.add('ashrittoys-hide-badge'); }
                 }
               });
             }
 
-            function isTouchDevice() {
-              return (
-                (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
-                'ontouchstart' in window ||
-                navigator.maxTouchPoints > 0
-              );
+            function isTouchDevice(){
+              return (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
             }
 
-            function disableMobileSingleTouchZoom() {
-              if (!isTouchDevice()) return;
-
+            function disableMobileSingleTouchZoom(){
+              if(!isTouchDevice()) return;
               var vp = document.querySelector('meta[name="viewport"]');
-              if (vp) {
-                vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
-              }
-
+              if(vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
               var jq = window.jQuery || window.$;
-              if (jq && jq.fn) {
-                ['zoom', 'elevateZoom', 'ezPlus', 'imagezoomsl', 'xzoom', 'easyZoom'].forEach(function (fnName) {
-                  if (typeof jq.fn[fnName] === 'function') {
-                    try {
-                      jq('img, .zoom, [data-zoom-image], [class*="zoom"]').trigger('zoom.destroy');
-                    } catch (e) {}
-                    jq.fn[fnName] = function () { return this; };
+              if(jq && jq.fn){
+                ['zoom','elevateZoom','ezPlus','imagezoomsl','xzoom','easyZoom'].forEach(function(fn){
+                  if(typeof jq.fn[fn]==='function'){
+                    try{ jq('img, .zoom, [data-zoom-image], [class*="zoom"]').trigger('zoom.destroy'); }catch(e){}
+                    jq.fn[fn] = function(){ return this; };
                   }
                 });
               }
-
-              var overlaySelector = '.zoomContainer, .zoomLens, .zoomWindowContainer, .zoomWindow, .zoomImg, .xzoom-lens, .xzoom-preview, .drift-zoom-pane, .img-zoom-lens, .img-zoom-result, .easyzoom-flyout';
-              document.querySelectorAll(overlaySelector).forEach(function (n) {
-                n.remove();
-              });
-
-              document.querySelectorAll('[data-zoom-image], [data-zoom], .zoom, [class*="zoom"], [class*="product"] img').forEach(function (el) {
+              document.querySelectorAll('.zoomContainer,.zoomLens,.zoomWindowContainer,.zoomWindow,.zoomImg,.xzoom-lens,.xzoom-preview,.drift-zoom-pane,.img-zoom-lens,.img-zoom-result,.easyzoom-flyout').forEach(function(n){ n.remove(); });
+              document.querySelectorAll('[data-zoom-image],[data-zoom],.zoom,[class*="zoom"],[class*="product"] img').forEach(function(el){
                 el.removeAttribute('data-zoom-image');
                 el.removeAttribute('data-zoom');
                 el.style.touchAction = 'pan-y pinch-zoom';
-                if (el.style.transform && /scale/i.test(el.style.transform)) {
-                  el.style.transform = 'none';
-                }
+                if(el.style.transform && /scale/i.test(el.style.transform)) el.style.transform = 'none';
               });
             }
 
-            function startObserver() {
-              if (!isTouchDevice() || !document.body) return;
-              var observer = new MutationObserver(function (mutations) {
-                mutations.forEach(function (m) {
-                  if (m.type === 'attributes' && m.attributeName === 'style') {
-                    var el = m.target;
-                    if (
-                      el &&
-                      el.style &&
-                      el.style.transform &&
-                      /scale\s*\(\s*(?!1(\.0+)?\s*\))/i.test(el.style.transform) &&
-                      el.closest('main, section, [class*="product"], [class*="gallery"], [class*="zoom"]')
-                    ) {
-                      el.style.transform = 'none';
-                    }
-                  } else if (m.type === 'childList') {
-                    m.addedNodes.forEach(function (node) {
-                      if (
-                        node.nodeType === 1 &&
-                        node.matches &&
-                        node.matches('.zoomContainer, .zoomLens, .zoomWindowContainer, .zoomImg, .xzoom-lens, .xzoom-preview, .drift-zoom-pane')
-                      ) {
-                        node.remove();
-                      }
-                    });
-                  }
-                });
-              });
-
-              observer.observe(document.body, {
-                attributes: true,
-                attributeFilter: ['style'],
-                childList: true,
-                subtree: true
-              });
-            }
-
-            function init() {
-              fixStrayCurrencyNodes();
-              upgradeEmptyAuthPanel();
-              cleanProductBadges();
-              disableMobileSingleTouchZoom();
-              startObserver();
-            }
-
-            if (document.readyState === 'loading') {
-              document.addEventListener('DOMContentLoaded', init);
-            } else {
-              init();
-            }
-
-            window.addEventListener('load', function () {
-              fixStrayCurrencyNodes();
-              upgradeEmptyAuthPanel();
-              cleanProductBadges();
-              disableMobileSingleTouchZoom();
-              setTimeout(disableMobileSingleTouchZoom, 350);
-            });
+            function init(){ cleanProductBadges(); disableMobileSingleTouchZoom(); }
+            if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+            window.addEventListener('load', function(){ init(); setTimeout(disableMobileSingleTouchZoom, 350); });
           })();
           """
           (js_dir / "ashrittoys-fixes.js").write_text(js_content, encoding="utf-8")
 
-          # 4. Inject CSS & JS (v=3) into Frontend + Auth Layouts
-          css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=3">'
-          js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=3" defer></script>'
+          # =====================================================================
+          # 7. INJECT ASSETS INTO ALL MASTER LAYOUTS (FRONTEND, AUTH, LAYOUTS & ADMIN)
+          # =====================================================================
+          css_tag = '<link rel="stylesheet" href="{{ asset(\'frontend/assets/css/ashrittoys-fixes.css\') }}?v=4">'
+          js_tag = '<script src="{{ asset(\'frontend/assets/js/ashrittoys-fixes.js\') }}?v=4" defer></script>'
+          admin_js_tag = '<script src="{{ asset(\'admin/assets/js/ashrittoys-admin-delete.js\') }}?v=4" defer></script>'
+          csrf_meta = '<meta name="csrf-token" content="{{ csrf_token() }}">'
 
-          for view_dir in ["resources/views/frontend", "resources/views/auth"]:
-              base = ROOT / view_dir
-              if not base.exists():
-                  continue
-              for blade in base.rglob("*.blade.php"):
+          if views_root.exists():
+              for blade in views_root.rglob("*.blade.php"):
                   text = blade.read_text(encoding="utf-8")
                   if "</head>" not in text or "</body>" not in text:
                       continue
+                  rel = str(blade).lower()
+                  new_text = text
 
-                  new_text = re.sub(
-                      r'<meta\s+name=["\']viewport["\'][^>]*>',
-                      '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">',
-                      text,
-                      flags=re.IGNORECASE,
-                  )
-                  new_text = re.sub(r"ashrittoys-fixes\.css\?v=\d+", "ashrittoys-fixes.css?v=3", new_text)
-                  new_text = re.sub(r"ashrittoys-fixes\.js\?v=\d+", "ashrittoys-fixes.js?v=3", new_text)
-
-                  if "ashrittoys-fixes.css" not in new_text:
-                      new_text = new_text.replace("</head>", f"    {css_tag}\n</head>", 1)
-                  if "ashrittoys-fixes.js" not in new_text:
-                      new_text = new_text.replace("</body>", f"    {js_tag}\n</body>", 1)
+                  if "admin" in rel or "backend" in rel:
+                      if 'name="csrf-token"' not in new_text and "name='csrf-token'" not in new_text:
+                          new_text = new_text.replace("</head>", f"    {csrf_meta}\n</head>", 1)
+                      new_text = re.sub(r"ashrittoys-admin-delete\.js\?v=\d+", "ashrittoys-admin-delete.js?v=4", new_text)
+                      if "ashrittoys-admin-delete.js" not in new_text:
+                          new_text = new_text.replace("</body>", f"    {admin_js_tag}\n</body>", 1)
+                  else:
+                      new_text = re.sub(
+                          r'<meta\s+name=["\']viewport["\'][^>]*>',
+                          '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">',
+                          new_text,
+                          flags=re.IGNORECASE,
+                      )
+                      new_text = re.sub(r"ashrittoys-fixes\.css\?v=\d+", "ashrittoys-fixes.css?v=4", new_text)
+                      new_text = re.sub(r"ashrittoys-fixes\.js\?v=\d+", "ashrittoys-fixes.js?v=4", new_text)
+                      if "ashrittoys-fixes.css" not in new_text:
+                          new_text = new_text.replace("</head>", f"    {css_tag}\n</head>", 1)
+                      if "ashrittoys-fixes.js" not in new_text:
+                          new_text = new_text.replace("</body>", f"    {js_tag}\n</body>", 1)
 
                   if new_text != text:
                       blade.write_text(new_text, encoding="utf-8")
-                      print(f"Updated layout injection: {blade}")
+                      print(f"[UPDATED LAYOUT] {blade}")
           PYEOF
 
-          python3 /tmp/apply_fixes.py
+          python3 /tmp/hardcore_fix.py
 
-      - name: Optional Logo & Toy Banners (Safe Mode)
-        run: |
-          mkdir -p public/frontend/assets/images/slider
-
-          if curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/ztyftwkxjclgqguvgv6l" -o /tmp/ashrittoys-logo.jpg && [ -s /tmp/ashrittoys-logo.jpg ]; then
-            if command -v convert >/dev/null 2>&1; then
-              convert /tmp/ashrittoys-logo.jpg -fuzz 5% -trim +repage /tmp/ashrittoys-logo.png || cp /tmp/ashrittoys-logo.jpg /tmp/ashrittoys-logo.png
-            else
-              php -r '$im = @imagecreatefromjpeg("/tmp/ashrittoys-logo.jpg"); if ($im) { imagepng($im, "/tmp/ashrittoys-logo.png"); imagedestroy($im); } else { copy("/tmp/ashrittoys-logo.jpg", "/tmp/ashrittoys-logo.png"); }'
-            fi
-            cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo.png
-            cp /tmp/ashrittoys-logo.png public/frontend/assets/images/logo-2.png
-          fi
-
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/p6bk8vb3dhlxlm5qfgqo" -o public/frontend/assets/images/slider/slide-1.jpg || true
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/b8oytcgpfp8sezhbkcwe" -o public/frontend/assets/images/slider/slide-2.jpg || true
-          curl -fsSL -A "Mozilla/5.0" "https://res.cloudinary.com/dtz0urit6/image/upload/q_auto:best,f_jpg/cloudinary-tools-uploads/hkpsgh0ikgqqxktm6pe6" -o public/frontend/assets/images/slider/slide-3.jpg || true
-
-      - name: Lint & Permanently Save Fixes to Repo
+      - name: Lint & Permanently Commit Hardcore Fixes to Repo
         run: |
           for f in $(git diff --name-only -- '*.php'); do
-            if [ -f "$f" ]; then
+            if [ -f "$f" ] && [[ "$f" != *.blade.php ]]; then
               php -l "$f"
             fi
           done
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add resources database config app lang routes .env.example \
-            public/frontend/assets/css/ashrittoys-fixes.css \
-            public/frontend/assets/js/ashrittoys-fixes.js \
-            public/frontend/assets/images/logo.png \
-            public/frontend/assets/images/logo-2.png \
-            public/frontend/assets/images/slider/ 2>/dev/null || true
+          git add resources database config app lang routes public/frontend/assets/css/ashrittoys-fixes.css public/frontend/assets/js/ashrittoys-fixes.js public/admin/assets/js/ashrittoys-admin-delete.js 2>/dev/null || true
 
           if ! git diff --cached --quiet; then
-            git commit -m "Fix rupee currency symbol and add compact Ashrittoys welcome card on auth pages" && git push || echo "Auto-commit skipped"
+            git commit -m "Hardcore code fix: Rupee symbol, Auth Blade card, About Us toys, HTTPS & Admin Delete" && git push || echo "Auto-commit skipped"
           fi
 
       - name: Install Composer & Frontend Assets
@@ -676,6 +807,8 @@ jobs:
           php artisan key:generate --force
           php artisan storage:link || true
           php artisan migrate:fresh --seed --force
+          php artisan view:clear
+          php artisan config:clear
 
       - name: Start Tunnel & Laravel Server
         env:
@@ -710,6 +843,7 @@ jobs:
           echo "APP_URL=$TUNNEL_URL" >> .env
           echo "ASSET_URL=$TUNNEL_URL" >> .env
           php artisan config:clear
+          php artisan view:clear
 
           sleep 12
 
